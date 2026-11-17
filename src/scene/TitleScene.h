@@ -12,7 +12,7 @@ class TitleScene : public Scene
 {
 public:
     void onEnter(Renderer& renderer) override;     // 시작 시각 기록 (로고 등장 애니메이션의 기준점)
-    SceneId update(InputHandler& input) override;  // 시간에 따라 상태 진행 + 아무 키 → Play
+    SceneResult update(InputHandler& input) override;  // 시간에 따라 상태 진행 + 아무 키 → Finished
     void render(Renderer& renderer) override;      // 아직 안 그린 로고 줄, 안내 문구, 장식 박스를 그린다
 
 private:

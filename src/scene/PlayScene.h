@@ -18,10 +18,12 @@
 class PlayScene : public Scene
 {
 public:
-    PlayScene();
+    // startStage: 몇 번 스테이지(0부터)에서 시작할지. 없는 번호면 std::out_of_range
+    // explicit: PlayScene p = 3; 같은 의도치 않은 암시적 변환을 막는다.
+    explicit PlayScene(int startStage);
 
-    void onEnter(Renderer &renderer) override;    // 테두리, 점수판 글자 등 고정 화면 (원본 show_total_block 일부)
-    SceneId update(InputHandler &input) override; // 입력 처리 + 자동 낙하 + 판정. 게임오버면 Ending 반환
+    void onEnter(Renderer &renderer) override;        // 테두리, 점수판 글자 등 고정 화면 (원본 show_total_block 일부)
+    SceneResult update(InputHandler &input) override; // 입력 처리 + 자동 낙하 + 판정. 게임오버면 GameOver 반환
     void render(Renderer &renderer) override;     // 바뀐 부분만 다시 그림
 
 private:

@@ -19,26 +19,27 @@ namespace
         "┃  ◆    ◆◆◆    ◆     ◆  ◆   ◆   ◆◆◆ ┃",
         "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛",
     };
-    constexpr Point kLogoPos{ 13, 3 };                 // 원본 gotoxy(13, 3)
+    constexpr Point kLogoPos{13, 3}; // 원본 gotoxy(13, 3)
 
     constexpr std::string_view kPrompt = "Please Press Any Key~!";
-    constexpr Point kPromptPos{ 28, 20 };              // 원본 gotoxy(28, 20)
+    constexpr Point kPromptPos{28, 20}; // 원본 gotoxy(28, 20)
 
     // 원본: 로고 한 줄마다 Sleep(100), 장식 박스는 Sleep(30) × 40회마다 교체
-    constexpr std::chrono::milliseconds kLineRevealInterval{ 100 };
-    constexpr std::chrono::milliseconds kBoxShuffleInterval{ 30 * 40 };
+    constexpr std::chrono::milliseconds kLineRevealInterval{100};
+    constexpr std::chrono::milliseconds kBoxShuffleInterval{30 * 40};
+
 }
 
-void TitleScene::onEnter(Renderer& /*renderer*/)
+void TitleScene::onEnter(Renderer & /*renderer*/)
 {
     // 로고는 한 줄씩 등장하므로 여기서 한꺼번에 그리지 않는다. 시작 시각만 기록한다.
     // (생성자가 아니라 onEnter에서 기록하는 이유: 객체 생성 시점과 화면에 나타나는 시점이 다를 수 있다)
     m_enteredAt = Clock::now();
     m_lastBoxShuffle = m_enteredAt;
-    m_needsBoxShuffle = true;  // 첫 프레임에 장식 박스를 한 번 그린다
+    m_needsBoxShuffle = true; // 첫 프레임에 장식 박스를 한 번 그린다
 }
 
-SceneId TitleScene::update(InputHandler& input)
+SceneResult TitleScene::update(InputHandler &input)
 {
     const Clock::time_point now = Clock::now();
 
@@ -54,14 +55,14 @@ SceneId TitleScene::update(InputHandler& input)
     }
 
     // TODO(B): InputHandler 인터페이스가 확정되면 연결
-    //   if (input.poll() != Command::None) { return SceneId::Play; }
+    //   if (input.poll() != Command::None) { return SceneResult::Finished; }
     // 원본은 로고 출력이 끝난 뒤에만 키를 받았지만, 여기서는 애니메이션 중에도 바로 넘길 수 있게 한다.
     (void)input;
 
-    return SceneId::Stay;
+    return SceneResult::Ongoing;
 }
 
-void TitleScene::render(Renderer& renderer)
+void TitleScene::render(Renderer &renderer)
 {
     while (m_drawnLines < m_revealedLines)
     {
@@ -84,6 +85,7 @@ void TitleScene::render(Renderer& renderer)
         //   BoxFactory(A)로 랜덤 박스를 만들고, Renderer(B)의 박스 그리기 함수로 출력하면 된다.
         m_needsBoxShuffle = false;
     }
+    
 
     (void)renderer;
     (void)kPromptPos;
