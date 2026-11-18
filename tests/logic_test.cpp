@@ -2,7 +2,9 @@
 // src 밖에 두는 이유: main()이 하나 더 있어서 게임 빌드(src 전체)에 섞이면 안 되기 때문이다.
 //
 // macOS·Linux:
-//   clang++ -std=c++17 -I src tests/logic_test.cpp src/board/*.cpp src/box/*.cpp src/render/TextUtil.cpp src/render/ScreenBuffer.cpp -o build/logic_test && ./build/logic_test
+//   clang++ -std=c++17 -I src tests/logic_test.cpp src/board/*.cpp src/box/*.cpp src/stage/*.cpp src/gimmick/*.cpp \
+//       src/play/*.cpp src/story/*.cpp src/sound/*.cpp src/render/TextUtil.cpp src/render/ScreenBuffer.cpp \
+//       -o build/logic_test && ./build/logic_test
 #include <functional>
 #include <iostream>
 #include <random>
@@ -14,7 +16,14 @@
 #include "box/BoxFactory.h"
 #include "box/FragileBox.h"
 #include "box/NormalBox.h"
+#include "gimmick/ConveyorRushGimmick.h"
+#include "gimmick/SupervisorGimmick.h"
 #include "render/TextUtil.h"
+#include "stage/LineCountCondition.h"
+#include "stage/Stage.h"
+#include "stage/TimeLimitCondition.h"
+
+using namespace std::chrono_literals;
 
 namespace
 {
@@ -160,6 +169,92 @@ namespace
         check(text::formatClock(std::chrono::milliseconds{400}) == "00:01", "1초 미만은 올림");
         check(text::formatClock(std::chrono::milliseconds{0}) == "00:00", "0초");
     }
+
+    void testConditions()
+    {
+        std::cout << "[ClearCondition]\n";
+        LineCountCondition five(5);
+        check(!five.isCleared({4, 0ms}) && five.isCleared({5, 0ms}), "5단 목표: 4단 미달, 5단 클리어");
+        check(five.isCleared({7, 0ms}), "한꺼번에 지워 목표를 넘어도 클리어 (원본 == 버그 수정)");
+        check(five.remainingLines({7, 0ms}) == 0, "남은 단은 0 아래로 내려가지 않는다");
+        check(!five.timeLeft({0, 0ms}).has_value(), "줄 수 조건에는 제한 시간이 없다");
+        check(throws([] { LineCountCondition(0); }), "목표 0단 → 예외");
+
+        TimeLimitCondition timed(std::make_unique<LineCountCondition>(10), 180s);
+        check(timed.isCleared({10, 179s}) && !timed.isFailed({10, 179s}), "제한 시간 안에 10단 → 클리어");
+        check(!timed.isCleared({9, 179s}) && !timed.isFailed({9, 179s}), "아직 시간 남음 → 진행 중");
+        check(timed.isFailed({9, 180s}) && timed.failReason({9, 180s}) == "시간 초과", "180초에 9단 → 시간 초과");
+        check(timed.timeLeft({0, 46s}).value() == 134s, "남은 시간 = 제한 - 경과");
+        check(timed.clearBonus({10, 46500ms}) == 133 * 10, "남은 초(버림) × 10점 보너스");
+        check(timed.targetLines() == 10, "목표 단 수는 안쪽 조건 것");
+        check(throws([] { TimeLimitCondition(nullptr, 10s); }), "안쪽 조건 없음 → 예외");
+    }
+
+    void testStages()
+    {
+        std::cout << "[Stage]\n";
+        const std::vector<Stage> stages = createStoryStages();
+        check(stages.size() == 4, "스토리 4일");
+        check(stages.at(0).title() == "1일차 · 첫 출근" && stages.at(0).hasTutorial(), "1일차는 튜토리얼");
+        check(stages.at(2).createGimmicks().size() == 2, "3일차 기믹 2개 (컨베이어 + 반장)");
+        check(stages.at(3).clearCondition().timeLeft({0, 0ms}).has_value(), "4일차는 제한 시간");
+        check(stages.at(3).baseWage() == 130000, "4일차 기본 일당 130,000원");
+        check(throws([] { Stage(StageInfo{1, "x", 0ms, 10, BoxMix{}, 0, false}, std::make_unique<LineCountCondition>(1), {}); }),
+              "낙하 간격 0 → 예외");
+        check(throws([] { Stage(StageInfo{1, "x", 500ms, 10, BoxMix{}, 0, false}, nullptr, {}); }), "조건 없음 → 예외");
+    }
+
+    // 기믹 테스트용 가짜 창구: 화면·소리 대신 기록만 남긴다
+    class FakeHost : public GimmickHost
+    {
+    public:
+        void notify(const std::string& text, Color) override { notices.push_back(text); }
+        void playSound(Sfx) override {}
+        std::chrono::milliseconds dropInterval() const override { return interval; }
+        void setDropInterval(std::chrono::milliseconds value) override { interval = value; }
+        std::mt19937& random() override { return rng; }
+
+        std::vector<std::string> notices;
+        std::chrono::milliseconds interval{500};
+        std::mt19937 rng{7};
+    };
+
+    void advance(Gimmick& gimmick, FakeHost& host, std::chrono::milliseconds total)
+    {
+        for (auto t = 0ms; t < total; t += 15ms)
+        {
+            gimmick.update(15ms, host);
+        }
+    }
+
+    void testGimmicks()
+    {
+        std::cout << "[Gimmick]\n";
+        FakeHost host;
+        ConveyorRushGimmick rush(30s);
+        advance(rush, host, 29s);
+        check(host.interval == 500ms && rush.level() == 1, "30초 전에는 그대로");
+        advance(rush, host, 1s + 15ms);
+        check(host.interval == 450ms && rush.level() == 2, "30초마다 ×0.9 (500 → 450)");
+        host.interval = 260ms;
+        advance(rush, host, 30s);
+        check(host.interval == 250ms, "최소 250ms 아래로는 안 내려간다");
+        advance(rush, host, 30s);
+        check(host.interval == 250ms, "이미 최소면 더 줄지 않는다");
+
+        FakeHost host2;
+        SupervisorGimmick boss;
+        advance(boss, host2, 36s);
+        check(!boss.isPatrolling() && host2.notices.empty(), "36초: 아직 안 옴");
+        advance(boss, host2, 2s);
+        check(!host2.notices.empty() && host2.notices.back() == "반장님 오신다!", "37초: 3초 전 예고");
+        advance(boss, host2, 3s);
+        check(boss.isPatrolling() && boss.scoreMultiplier() == 2, "40초: 순찰 시작, 배율 2");
+        boss.onLinesCleared(2, host2);
+        check(host2.notices.back().rfind("[박 반장]", 0) == 0, "순찰 중 2단 동시 출고 → 반장의 한마디");
+        advance(boss, host2, 15s);
+        check(!boss.isPatrolling() && boss.scoreMultiplier() == 1, "15초 뒤 순찰 끝, 배율 1");
+    }
 }
 
 int main()
@@ -168,6 +263,9 @@ int main()
     testShapes();
     testFactory();
     testText();
+    testConditions();
+    testStages();
+    testGimmicks();
 
     std::cout << "\npassed " << g_passed << ", failed " << g_failed << '\n';
     return g_failed == 0 ? 0 : 1;

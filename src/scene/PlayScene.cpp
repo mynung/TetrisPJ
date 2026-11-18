@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 PlayScene::PlayScene(int startStage)
-    : m_stages(createOriginalStages())
+    : m_stages(createStoryStages())
 {
     // 없는 스테이지 번호로 시작하면 나중에 m_stages[m_level]이 배열 밖을 읽게 된다.
     // 생성 시점에 막아 두면 이후 코드는 m_level이 항상 올바른 번호라고 믿고 쓸 수 있다.
