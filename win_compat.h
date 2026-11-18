@@ -141,7 +141,7 @@ static inline int _getche()
 			}
 			if (code) {
 				g_compat_pending[g_compat_npending++] = code;
-				return (char)0xE0;            // Windows 확장키 접두값
+				return 0xE0;                  // Windows 확장키 접두값. 진짜 _getch처럼 int 224로 돌려준다 ((char)로 바꾸면 macOS에서는 -32가 된다)
 			}
 		}
 		return 27;

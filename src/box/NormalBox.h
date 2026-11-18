@@ -1,5 +1,12 @@
 ﻿#pragma once
-//초기 구현 대상
-class NormalBox
+#include "Box.h"
+
+// 일반 박스 ■. 모양마다 원본과 같은 색을 쓴다.
+class NormalBox : public Box
 {
+public:
+    explicit NormalBox(ShapeType shape);
+
+    std::string_view kindName() const override;
+    Cell cell() const override;
 };

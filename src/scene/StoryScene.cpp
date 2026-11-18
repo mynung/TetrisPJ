@@ -1,94 +1,136 @@
 ﻿#include "StoryScene.h"
-#include <fstream>
+
+#include <algorithm>
+#include <array>
 #include <stdexcept>
-#include <string>
+#include <string_view>
 
-// --- 생성자 ---
+#include "../input/InputHandler.h"
+#include "../render/Renderer.h"
+#include "../render/TextUtil.h"
 
-StoryScene::StoryScene(ScriptId scriptId)
-	: lines_()
-	, lineIndex_(0)
-	, finished_(false)
-	, visibleBytes_(0)
-	, typeTimerMs_(0)
-	, blinkTimerMs_(0)
-	, cursorVisible_(false)
-	, frameDrawn_(false)
-	, lineChanged_(true)
-	, textChanged_(false)
-	, cursorChanged_(false)
+namespace
 {
-	// scriptId에 해당하는 대사 묶음을 lines_에 채움
-	// 대사 데이터 오류(대사 묶음이 등록되지 않은 Id, 빈 묶음, 묶음 내 빈 대사 존재) 시 에러 처리
-	(void)scriptId;
+    using std::chrono::milliseconds;
+
+    constexpr int kScreenWidth = 80;
+
+    // 대사 창 (기획안: 화면 아래 (2, 18) ~ (77, 22))
+    constexpr Point kBoxPos{2, 18};
+    constexpr int kBoxWidth = 76;
+    constexpr int kBoxHeight = 5;
+    constexpr Point kNamePos{5, 19};
+    constexpr Point kTextPos{5, 20};
+    constexpr Point kCursorPos{73, 21};
+    constexpr milliseconds kBlinkHalf{500};
+
+    // 장면 분위기용 아스키 아트 (ASCII만 써서 어떤 인코딩·터미널에서도 폭이 같다)
+    constexpr std::array<std::string_view, 6> kTruck{
+        " ______________________________________",
+        "|                                      |\\________",
+        "|   GREENJOA LOGISTICS    HANBIT HUB   |   ____  \\",
+        "|                                      |  |    |  \\",
+        "|______________________________________|__|____|___\\",
+        "     (@)    (@)               (@)          (@)",
+    };
+    constexpr int kTruckTop = 6;
+
+    void drawCentered(Renderer& renderer, int y, std::string_view s, Color color)
+    {
+        renderer.drawText(Point{text::centerX(s, 0, kScreenWidth), y}, s, color);
+    }
 }
 
-// --- 장면 공통 동작 ---
-
-void StoryScene::handleInput(int key)
+StoryScene::StoryScene(GameContext& context, std::string heading, const std::vector<DialogueLine>& lines)
+    : m_context(context)
+    , m_heading(std::move(heading))
+    , m_lines(lines)
 {
-	// Enter면 다음 대사로, 글자가 나오는 중이면 먼저 전체 표시
-	(void)key;
+    if (m_lines.empty())
+    {
+        throw std::invalid_argument("StoryScene: 보여줄 대사가 없다");
+    }
+    showLine(0);
 }
 
-SceneResult StoryScene::update(InputHandler&)
+void StoryScene::onEnter()
 {
-	// update 안에서 input.poll()로 입력 처리(수정)
-	return SceneResult();
+    m_timer.reset();
 }
 
-void StoryScene::render(Renderer&)
+SceneResult StoryScene::update(InputHandler& input)
 {
+    const milliseconds dt = m_timer.tick();
+    m_typer.update(dt);
+    m_blink += dt;
+
+    for (Command command = input.poll(); command != Command::None; command = input.poll())
+    {
+        if (command == Command::Cancel)
+        {
+            return SceneResult::Finished;   // 건너뛰기
+        }
+        if (command != Command::Confirm && command != Command::Drop)
+        {
+            continue;
+        }
+        if (!m_typer.isFinished())
+        {
+            m_typer.finish();   // 글자가 나오는 중이면 먼저 한 번에 다 보여준다
+            continue;
+        }
+        m_context.sound.play(Sfx::Dialog);
+        if (m_index + 1 >= m_lines.size())
+        {
+            return SceneResult::Finished;
+        }
+        showLine(m_index + 1);
+    }
+    return SceneResult::Ongoing;
 }
 
-// --- 대사 진행 ---
-
-const DialogueLine& StoryScene::currentLine() const
+void StoryScene::render(Renderer& renderer) const
 {
-	// 현재 대사 반환
-	return lines_[lineIndex_];
+    drawCentered(renderer, 2, m_heading, Color::White);
+
+    // 그림은 줄마다 길이가 달라서, 가장 긴 줄 기준으로 한 덩어리째 가운데에 놓는다
+    int artWidth = 0;
+    for (std::string_view line : kTruck)
+    {
+        artWidth = std::max(artWidth, text::displayWidth(line));
+    }
+    const int artX = (kScreenWidth - artWidth) / 2;
+    for (std::size_t i = 0; i < kTruck.size(); ++i)
+    {
+        renderer.drawText(Point{artX, kTruckTop + static_cast<int>(i)}, kTruck[i], Color::DarkGray);
+    }
+
+    const DialogueLine& line = m_lines[m_index];
+    renderer.drawFrame(kBoxPos, kBoxWidth, kBoxHeight, Color::Gray);
+
+    // 지문·독백은 이름 없이 회색, 대사는 화자 이름을 화자 색으로
+    const bool isNarration = line.speaker == Speaker::Narration;
+    if (!isNarration)
+    {
+        renderer.drawText(kNamePos, script::speakerName(line.speaker), script::speakerColor(line.speaker));
+    }
+    renderer.drawText(kTextPos, m_typer.visibleText(), isNarration ? Color::Gray : Color::White);
+
+    const std::string page = std::to_string(m_index + 1) + " / " + std::to_string(m_lines.size());
+    renderer.drawText(Point{kBoxPos.x + kBoxWidth - 4 - text::displayWidth(page), kNamePos.y}, page, Color::DarkGray);
+
+    // 글자가 다 나오면 ▼가 깜빡인다
+    if (m_typer.isFinished() && (m_blink / kBlinkHalf) % 2 == 0)
+    {
+        renderer.drawText(kCursorPos, "▼", Color::White);
+    }
+
+    drawCentered(renderer, 23, "Enter 다음    Esc 건너뛰기", Color::DarkGray);
 }
 
-bool StoryScene::isFullyShown() const
+void StoryScene::showLine(std::size_t index)
 {
-	// 현재 대사의 글자가 모두 나왔는지
-	return true;	// 임시값
-}
-
-void StoryScene::showFullLine()
-{
-	// 현재 대사를 한번에 전부 보이게 하고 ▼ 켬
-}
-
-void StoryScene::advanceLine()
-{
-	// 다음 대사로 이동, 마지막 대사인 경우 finished_ = true
-}
-
-// --- 그리기 ---
-
-void StoryScene::drawFrame() const
-{
-	// 대사 창 테두리 그림
-}
-
-void StoryScene::clearInside() const
-{
-	// 대사 창 안쪽(이전 대사) 지움
-}
-
-void StoryScene::drawSpeakerName() const
-{
-	// 화자 이름 출력 (나: 흰색 / 오 선배: 초록 / 박 반장: 노랑, 지문: 이름 없음)
-}
-
-void StoryScene::drawText() const
-{
-	// 현재 대사 출력
-	// 지문은 회색으로 출력
-}
-
-void StoryScene::drawCursor() const
-{
-	// ▼ 켜기/끄기
+    m_index = index;
+    m_typer.start(m_lines[index].text);
+    m_blink = milliseconds{0};
 }
