@@ -5,6 +5,8 @@
 #include <string_view>
 
 #include "../common/GameTypes.h"
+#include "../input/InputHandler.h"   // Scene.h는 전방 선언만 하므로, poll()을 부르려면 실제 정의가 필요하다
+#include "../render/Renderer.h"      // drawText()도 마찬가지
 
 namespace
 {
@@ -54,10 +56,11 @@ SceneResult TitleScene::update(InputHandler &input)
         m_needsBoxShuffle = true;
     }
 
-    // TODO(B): InputHandler 인터페이스가 확정되면 연결
-    //   if (input.poll() != Command::None) { return SceneResult::Finished; }
     // 원본은 로고 출력이 끝난 뒤에만 키를 받았지만, 여기서는 애니메이션 중에도 바로 넘길 수 있게 한다.
-    (void)input;
+    if (input.poll() != Command::None)
+    {
+        return SceneResult::Finished;
+    }
 
     return SceneResult::Ongoing;
 }
@@ -66,15 +69,14 @@ void TitleScene::render(Renderer &renderer)
 {
     while (m_drawnLines < m_revealedLines)
     {
-        // TODO(B): Renderer 인터페이스가 확정되면 연결
-        //   renderer.drawText({ kLogoPos.x, kLogoPos.y + static_cast<int>(m_drawnLines) }, kLogo[m_drawnLines], Color::Gray);
+        renderer.drawText({kLogoPos.x, kLogoPos.y + static_cast<int>(m_drawnLines)}, kLogo[m_drawnLines], Color::Gray);
         ++m_drawnLines;
     }
 
     // 원본처럼 로고가 다 나온 뒤에 안내 문구를 한 번만 출력한다.
     if (!m_isPromptDrawn && m_drawnLines == kLogo.size())
     {
-        // TODO(B): renderer.drawText(kPromptPos, kPrompt, Color::Gray);
+        renderer.drawText(kPromptPos, kPrompt, Color::Gray);
         m_isPromptDrawn = true;
     }
 
@@ -85,10 +87,4 @@ void TitleScene::render(Renderer &renderer)
         //   BoxFactory(A)로 랜덤 박스를 만들고, Renderer(B)의 박스 그리기 함수로 출력하면 된다.
         m_needsBoxShuffle = false;
     }
-    
-
-    (void)renderer;
-    (void)kPromptPos;
-    (void)kPrompt;
-    (void)kLogoPos;
 }
