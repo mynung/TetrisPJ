@@ -40,12 +40,13 @@ public:
 
 	// --- 장면 공통 동작 ---
 	// Scene.h의 함수와 일치시키고 virtual 선언 시 override 추가해야 함
-	void handleInput(int key);     // 키 하나(Enter) 처리
-	void update(int elapsedMs);    // 대사 출력 시 타자기 효과, 출력 후 ▼ 깜빡임
-	void render();                 // 화면 출력(바뀐 부분만 다시 그림)
 
-	bool isFinished() const;	// 장면 하나(대사 묶음) 끝났는지
-	// isFinished는 Scene에 공통으로 들어가면 그에 맞추거나 삭제
+	//void update(int elapsedMs);    // 대사 출력 시 타자기 효과, 출력 후 ▼ 깜빡임
+	SceneResult update(InputHandler&) override; // 추가(수정)
+	// update 안에서 input.poll()로 입력 처리(수정)
+	//void render();                 // 화면 출력(바뀐 부분만 다시 그림)
+	void render(Renderer&) override;
+	//끝났으면 SceneResult::Finished을 반환하도록(수정)
 
 private:
 	// --- 대사 진행 ---

@@ -31,21 +31,14 @@ void StoryScene::handleInput(int key)
 	(void)key;
 }
 
-void StoryScene::update(int elapsedMs)
+SceneResult StoryScene::update(InputHandler&)
 {
-	// 타자기 효과, ▼ 깜빡임 상태
-	(void)elapsedMs;
+	// update 안에서 input.poll()로 입력 처리(수정)
+	return SceneResult();
 }
 
-void StoryScene::render()
+void StoryScene::render(Renderer&)
 {
-	// 대사가 변경된 경우 안쪽 지우고 현재 대사 출력
-	// 테두리, 화자 이름, ▼, 바뀐 부분만 새로 그림
-}
-
-bool StoryScene::isFinished() const
-{
-	return finished_;
 }
 
 // --- 대사 진행 ---
