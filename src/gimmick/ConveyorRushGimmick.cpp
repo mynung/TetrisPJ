@@ -35,5 +35,5 @@ void ConveyorRushGimmick::update(std::chrono::milliseconds dt, GimmickHost& host
 
 std::optional<HudLine> ConveyorRushGimmick::hudLine() const
 {
-    return HudLine{"속도" + text::padLeft(std::to_string(m_level) + "단계", 14), Color::Gray};
+    return HudLine{text::padRight("속도", 10) + text::padLeft(std::to_string(m_level) + "단계", 10), Color::Gray};
 }

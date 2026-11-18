@@ -18,10 +18,14 @@
 #include "box/NormalBox.h"
 #include "gimmick/ConveyorRushGimmick.h"
 #include "gimmick/SupervisorGimmick.h"
+#include "play/NoticeBoard.h"
+#include "play/ScoreKeeper.h"
+#include "play/TutorialGuide.h"
 #include "render/TextUtil.h"
 #include "stage/LineCountCondition.h"
 #include "stage/Stage.h"
 #include "stage/TimeLimitCondition.h"
+#include "story/WorkLog.h"
 
 using namespace std::chrono_literals;
 
@@ -257,8 +261,110 @@ namespace
     }
 }
 
+namespace
+{
+    Board::Row makeRow(int fragile, int frozen)
+    {
+        Board::Row row{};
+        int x = 0;
+        for (int i = 0; i < fragile; ++i)
+        {
+            row[static_cast<std::size_t>(x++)] = Cell{CellKind::Fragile, Color::DarkRed};
+        }
+        for (int i = 0; i < frozen; ++i)
+        {
+            row[static_cast<std::size_t>(x++)] = Cell{CellKind::Frozen, Color::DarkSkyBlue};
+        }
+        while (x < Board::kWidth)
+        {
+            row[static_cast<std::size_t>(x++)] = Cell{CellKind::Normal, Color::Red};
+        }
+        return row;
+    }
+
+    void testScore()
+    {
+        std::cout << "[ScoreKeeper]\n";
+        ScoreKeeper score;
+        LineClearScore one = score.scoreLines({makeRow(0, 0)}, 1);
+        check(one.base == 100 && score.score() == 100, "1단 = 100점");
+        LineClearScore four = score.scoreLines({makeRow(0, 0), makeRow(0, 0), makeRow(0, 0), makeRow(0, 0)}, 2);
+        check(four.base == 1600, "반장 순찰 중 4단 = 800 × 2");
+        LineClearScore bonus = score.scoreLines({makeRow(3, 4), makeRow(0, 3)}, 2);
+        check(bonus.base == 600 && bonus.safeBonus == 30 && bonus.frozenBundles == 1 && bonus.frozenBonus == 150,
+              "보너스는 배율 없이: 안전 적재 3칸 +30, 냉동 묶음은 ▤ 4칸 이상인 줄만 +150");
+        check(score.score() == 100 + 1600 + 780, "점수 누적");
+
+        ScoreKeeper low;
+        low.scoreLines({makeRow(0, 0)}, 1);
+        check(low.applyBreak(2) == 100 && low.score() == 0 && low.breaks() == 1, "파손 감점 ×2, 점수는 0 아래로 안 내려감");
+        check(low.applyBreak(1) == 0 && low.breaks() == 2, "0점이어도 파손 횟수는 센다");
+    }
+
+    void testWorkLog()
+    {
+        std::cout << "[WorkLog]\n";
+        WorkLog log(4);
+        check(log.isUnlocked(1) && !log.isUnlocked(2), "처음엔 1일차만 열림");
+        log.record(1, DayResult{false, 2, 300, 1});
+        check(log.day(1).played && !log.day(1).cleared && !log.isUnlocked(2), "실패만 하면 다음 날 안 열림");
+        log.record(1, DayResult{true, 5, 200, 0});
+        check(log.day(1).cleared && log.day(1).score == 200 && log.isUnlocked(2), "클리어한 판이 실패한 판보다 우선");
+        log.record(1, DayResult{false, 9, 900, 0});
+        check(log.day(1).score == 200, "클리어한 뒤 실패한 판은 기록을 덮지 않는다");
+        log.countRestart(1);
+        check(log.day(1).retries() == 3, "재작업 = 시작한 판 수 - 1");
+
+        check(WorkLog::wage(log.day(1), 80000) == 80000 + 2000, "클리어 일당 = 기본 + 점수 × 10");
+        check(WorkLog::wage(DayRecord{1, true, false, 0, 100, 0}, 80000) == 40000 + 1000, "실패만 한 날 = 기본의 절반 + 점수 × 10");
+        check(WorkLog::wage(DayRecord{}, 80000) == 0, "안 한 날 = 0원");
+        check(log.ending() == Ending::C, "4일 다 못 끝내면 엔딩 C");
+
+        for (int day = 2; day <= 4; ++day)
+        {
+            log.record(day, DayResult{true, 10, 2000, 1});
+        }
+        check(log.allCleared() && log.totalScore() == 6200 && log.ending() == Ending::B, "모두 클리어 + 총점 부족 → 엔딩 B");
+        log.record(2, DayResult{true, 12, 4000, 0});
+        check(log.totalScore() == 8200 && log.totalBreaks() == 2 && log.ending() == Ending::A, "총점 8,000 이상 + 파손 5회 이하 → 엔딩 A");
+        log.reset();
+        check(!log.day(1).played && !log.isUnlocked(2), "reset하면 처음부터");
+    }
+
+    void testTutorialAndNotices()
+    {
+        std::cout << "[Tutorial / Notice]\n";
+        TutorialGuide off(false, 5);
+        check(!off.currentTip().has_value(), "튜토리얼이 없는 날은 팁 없음");
+
+        TutorialGuide guide(true, 5);
+        check(guide.currentTip().value().find("옮겨") != std::string::npos, "첫 팁은 좌우 이동");
+        guide.onAction(TutorialAction::HardDrop);
+        check(guide.currentTip().value().find("옮겨") != std::string::npos, "순서에 안 맞는 행동은 넘어가지 않음");
+        for (TutorialAction a : {TutorialAction::Move, TutorialAction::Rotate, TutorialAction::SoftDrop,
+                                 TutorialAction::HardDrop, TutorialAction::LineClear})
+        {
+            guide.onAction(a);
+        }
+        check(guide.currentTip().value().find("5단") != std::string::npos, "마지막 팁은 목표 단 수");
+        guide.update(5s);
+        check(!guide.currentTip().has_value(), "마지막 팁은 5초 뒤 사라짐");
+
+        NoticeBoard board;
+        board.post("a", Color::Red);
+        board.post("b", Color::Red);
+        board.post("c", Color::Red);
+        check(board.notices().size() == 2 && board.notices().front().text == "b", "최근 2개만 남는다");
+        board.update(2s);
+        check(board.notices().empty(), "2초 뒤 사라진다");
+    }
+}
+
 int main()
 {
+    testScore();
+    testWorkLog();
+    testTutorialAndNotices();
     testBoard();
     testShapes();
     testFactory();
