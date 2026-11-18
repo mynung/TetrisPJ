@@ -16,7 +16,7 @@
 //   rng     : 난수 (박스 뽑기, 반장 순찰 간격, 타이틀 장식). 하나를 같이 써서 매번 새로 만들지 않는다
 struct GameContext
 {
-    // 스테이지 데이터가 잘못되면 여기서 예외 → 게임 화면을 띄우기 전에 원인을 알리고 끝낸다
+    // 스테이지·대사 데이터가 잘못되면 여기서 예외 → 게임 화면을 띄우기 전에 원인을 알리고 끝낸다
     GameContext();
 
     // 날짜(1부터)의 스테이지. 없는 날짜면 std::out_of_range
@@ -27,4 +27,5 @@ struct GameContext
     WorkLog workLog;
     SoundManager sound;
     std::mt19937 rng;
+    int selectedDay = 1;   // 근무일 선택 화면에서 고른 날 (그날의 대사·플레이가 이 값을 쓴다)
 };

@@ -21,10 +21,12 @@
 #include "play/NoticeBoard.h"
 #include "play/ScoreKeeper.h"
 #include "play/TutorialGuide.h"
+#include "render/TextEffect.h"
 #include "render/TextUtil.h"
 #include "stage/LineCountCondition.h"
 #include "stage/Stage.h"
 #include "stage/TimeLimitCondition.h"
+#include "story/Script.h"
 #include "story/WorkLog.h"
 
 using namespace std::chrono_literals;
@@ -358,10 +360,30 @@ namespace
         board.update(2s);
         check(board.notices().empty(), "2초 뒤 사라진다");
     }
+
+    void testStory()
+    {
+        std::cout << "[Script / TextEffect]\n";
+        check(!throws([] { script::validate(4); }), "4일치 시작·클리어·실패 대사와 엔딩 3종이 모두 있다");
+        check(throws([] { script::validate(5); }), "대사가 없는 날이 있으면 시작할 때 예외");
+        check(script::forDay(1, StoryMoment::Start).size() == 7, "1일차 시작 대사 7줄");
+        check(script::forEnding(Ending::A).back().speaker == Speaker::Me, "엔딩 A 마지막 줄은 주인공");
+
+        TextEffect typer(std::chrono::milliseconds{30});
+        typer.start("가나a");
+        typer.update(std::chrono::milliseconds{30});
+        check(typer.visibleText() == "가", "30ms에 한 글자 (한글을 반으로 자르지 않음)");
+        typer.update(std::chrono::milliseconds{60});
+        check(typer.visibleText() == "가나a" && typer.isFinished(), "다 나오면 끝");
+        typer.start("다라");
+        typer.finish();
+        check(typer.visibleText() == "다라", "finish()는 한 번에 전부");
+    }
 }
 
 int main()
 {
+    testStory();
     testScore();
     testWorkLog();
     testTutorialAndNotices();

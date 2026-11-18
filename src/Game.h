@@ -7,12 +7,22 @@
 #include "render/Renderer.h"
 #include "scene/Scene.h"
 
-// 만들 장면 하나의 정보: 어떤 종류의 장면을, 며칠째 근무일로 만들지.
-// 예) { SceneType::Play, 3 } → 3일차 플레이 장면
+// 대화 장면이 어떤 대사인지
+enum class StoryKind
+{
+    DayStart,   // 근무 시작 전
+    DayClear,   // 근무 완료 뒤
+    DayFail,    // 실패 뒤
+    Ending      // 엔딩 (어느 엔딩인지는 근무 기록으로 정해진다)
+};
+
+// 만들 장면 하나의 정보: 어떤 종류의 장면을, 며칠째 근무일로, (대화라면) 어떤 대사로 만들지.
+// 예) { SceneType::Play, 3 } → 3일차 플레이,  { SceneType::Story, 2, StoryKind::DayFail } → 2일차 실패 대사
 struct GameFlow
 {
     SceneType type = SceneType::Title;
-    int day = 1;   // 근무일 (1부터). 날짜가 필요 없는 장면은 무시한다
+    int day = 1;                          // 근무일 (1부터). 날짜가 필요 없는 장면은 무시한다
+    StoryKind story = StoryKind::DayStart;  // Story 장면에서만 쓴다
 };
 
 // 프로그램 전체 흐름 관리자.
