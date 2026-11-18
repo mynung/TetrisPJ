@@ -20,6 +20,7 @@ void Game::play()
         // Game은 지금 장면이 Title인지 Play인지 모른다. Scene 인터페이스로만 호출 (다형성)
         const SceneResult result = m_currentScene->update(m_input);
         m_currentScene->render(*m_renderer);
+        m_renderer->present();   // 장면이 그린 내용(뒤 버퍼)을 실제 콘솔에 반영. 바뀐 칸만 출력된다
 
         // 전환은 update/render가 끝난 뒤에만 한다.
         // update 도중에 장면을 지우면 실행 중인 자기 자신(this)을 삭제하는 셈이 되기 때문.
@@ -73,7 +74,8 @@ void Game::changeScene(const GameFlow &next)
     m_currentScene = std::move(newScene);   // 이전 장면은 여기서 unique_ptr가 자동으로 delete (가상 소멸자 덕분에 자식 소멸자까지)
     m_currentFlow = next;
 
-    // m_renderer->clear();            // TODO(B와 확정): Renderer에 화면 전체 지우기 함수 필요
+    m_renderer->clear();   // 이전 장면이 그린 내용을 지운다 (다음 present 때 빈칸으로 반영)
+    m_input.flush();       // 이전 장면에서 연타한 키가 새 장면으로 넘어오지 않게 버린다
     m_currentScene->onEnter(*m_renderer);
 }
 
