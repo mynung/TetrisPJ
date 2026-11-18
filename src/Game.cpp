@@ -3,12 +3,30 @@
 #include <stdexcept>
 #include <thread>
 
+#ifdef _WIN32
 #include "render/ConsoleRenderer.h"
+#else
+#include "render/AnsiRenderer.h"
+#endif
 #include "scene/TitleScene.h"
 #include "scene/PlayScene.h"
 
+namespace
+{
+    // 실행 환경에 맞는 렌더러를 만든다. 구체 렌더러 클래스를 아는 유일한 곳.
+    // Windows: Windows 콘솔 API(ConsoleRenderer), macOS·Linux: ANSI 터미널(AnsiRenderer)
+    std::unique_ptr<Renderer> createPlatformRenderer()
+    {
+#ifdef _WIN32
+        return std::make_unique<ConsoleRenderer>();
+#else
+        return std::make_unique<AnsiRenderer>();
+#endif
+    }
+}
+
 Game::Game()
-    : m_renderer(std::make_unique<ConsoleRenderer>())   // 추상 타입으로 들고, 구체 타입은 여기서 한 번만 정한다
+    : m_renderer(createPlatformRenderer())   // 추상 타입으로 들고, 구체 타입은 createPlatformRenderer 한 곳에서만 정한다
 {
     changeScene(GameFlow{SceneType::Title, 0});    // 첫 장면도 일반 전환과 같은 경로로 시작 → onEnter가 빠짐없이 불림
 }

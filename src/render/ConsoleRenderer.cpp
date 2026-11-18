@@ -1,4 +1,7 @@
-﻿#include "ConsoleRenderer.h"
+﻿// Windows 전용. macOS·Linux에서는 이 파일 전체가 빠지고 AnsiRenderer가 쓰인다.
+#ifdef _WIN32
+
+#include "ConsoleRenderer.h"
 
 #include <stdexcept>   // std::runtime_error
 
@@ -194,3 +197,5 @@ void ConsoleRenderer::writeAt(Point pos, const std::string& text)
     DWORD written = 0;
     WriteConsoleA(m_output, text.c_str(), static_cast<DWORD>(text.length()), &written, nullptr);
 }
+
+#endif // _WIN32

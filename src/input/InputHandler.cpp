@@ -1,6 +1,10 @@
 ﻿#include "InputHandler.h"
 
+#ifdef _WIN32
 #include <conio.h>   // _kbhit: 눌린 키가 쌓여 있는지 확인, _getch: 키 하나 꺼내기(화면에 찍지 않음)
+#else
+#include "../../win_compat.h"   // macOS·Linux: 같은 _kbhit·_getch를 흉내낸다. 방향키도 0xE0 + 키 코드로 바꿔 주므로 translate는 그대로 쓴다
+#endif
 
 Command InputHandler::poll()
 {
