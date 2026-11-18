@@ -45,15 +45,22 @@ constexpr bool operator!=(Point a, Point b)
 
 // InputHandler가 키 입력을 번역한 결과.
 // → 키 배치를 바꾸거나 macOS 터미널을 지원해도 Scene 코드는 그대로 둘 수 있다.
+//
+// Command는 "어떤 버튼을 눌렀나"까지만 담고, 그 버튼이 무슨 뜻인지는 장면이 정한다.
+// 같은 ↑ 키가 플레이 중에는 회전, 메뉴에서는 위로 이동이기 때문이다.
+// (키 이름으로 두면 InputHandler가 지금 어느 장면인지 몰라도 번역할 수 있다)
 enum class Command
 {
-    None,       // 이번 프레임에 입력 없음
-    MoveLeft,
-    MoveRight,
-    SoftDrop,   // 아래 방향키: 한 칸 내리기
-    Rotate,     // 위 방향키
-    HardDrop,   // 스페이스바: 바닥까지 내리기
-    Confirm     // 그 밖의 키: 타이틀·스토리 화면 넘기기 ("아무 키나 누르세요")
+    None,       // 이번에 꺼낸 키 없음
+    Left,       // ← : 왼쪽 이동
+    Right,      // → : 오른쪽 이동
+    Up,         // ↑ : 플레이 중 회전 / 메뉴 위로
+    Down,       // ↓ : 플레이 중 한 칸 내리기 / 메뉴 아래로
+    Drop,       // Space : 바닥까지 한 번에 내리기
+    Confirm,    // Enter : 대사 넘기기 / 메뉴 선택
+    Pause,      // P : 일시정지·해제
+    Cancel,     // Esc : 일시정지 메뉴 / 뒤로 / 타이틀에서 종료
+    Other       // 그 밖의 키 ("아무 키나 누르세요" 같은 곳에서만 의미가 있다)
 };
 
 // 박스를 쌓을 수 있는 영역의 크기.

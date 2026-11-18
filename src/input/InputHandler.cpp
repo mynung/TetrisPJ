@@ -39,22 +39,33 @@ Command InputHandler::translate(int code, int extendedCode)
         switch (extendedCode)
         {
         case kArrowLeft:
-            return Command::MoveLeft;
+            return Command::Left;
         case kArrowRight:
-            return Command::MoveRight;
+            return Command::Right;
         case kArrowDown:
-            return Command::SoftDrop;
+            return Command::Down;
         case kArrowUp:
-            return Command::Rotate;
+            return Command::Up;
         default:
-            return Command::Confirm;   // F1, Home 같은 그 밖의 확장 키
+            return Command::Other;     // F1, Home 같은 그 밖의 확장 키
         }
     }
-    if (code == kSpace)
+
+    switch (code)
     {
-        return Command::HardDrop;
+    case kSpace:
+        return Command::Drop;
+    case kEnter:
+    case kNewLine:
+        return Command::Confirm;
+    case kEscape:
+        return Command::Cancel;
+    case 'p':
+    case 'P':
+        return Command::Pause;
+    default:
+        return Command::Other;         // 그 밖의 글자 키: "아무 키나 누르세요"에서만 의미가 있다
     }
-    return Command::Confirm;           // 그 밖의 키(Enter, Esc, 글자 키 등): "아무 키나 누르세요"
 }
 
 bool InputHandler::isPrefix(int code)

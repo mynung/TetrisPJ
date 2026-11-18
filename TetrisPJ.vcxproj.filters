@@ -1,0 +1,270 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{0F6AEB68-557C-5E5A-82B2-42E1DAD70B72}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\board">
+      <UniqueIdentifier>{D1B11919-6756-548D-9A32-F777B07F0892}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\box">
+      <UniqueIdentifier>{88FBB3BA-2B67-5EA6-862A-FD27D6F5F03B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\common">
+      <UniqueIdentifier>{EB9D18A1-4B02-5F18-9575-F4DB3C5DFCEE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\gimmick">
+      <UniqueIdentifier>{1B012054-A344-59E4-8A10-23AF51A73C5F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\input">
+      <UniqueIdentifier>{AB32A1AE-2AEA-5043-9DB3-312E88207C38}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\play">
+      <UniqueIdentifier>{057CA2F3-B2BD-5C3F-A54F-61824BCCAD2B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\render">
+      <UniqueIdentifier>{25B58119-C2F8-5F95-975D-934233F58DED}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\scene">
+      <UniqueIdentifier>{5708A841-7AFF-5315-A63E-B34E4BCAE847}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\sound">
+      <UniqueIdentifier>{D391CAC7-DAA8-5CCA-9A67-E1A6A8BC9BF0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\stage">
+      <UniqueIdentifier>{BED40562-10A8-51F1-B923-1FDB1A1C4DCA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\story">
+      <UniqueIdentifier>{D8E952B4-DA91-5A15-A7C3-D6C929C8CED4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\Game.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GameContext.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\board\Board.cpp">
+      <Filter>src\board</Filter>
+    </ClCompile>
+    <ClCompile Include="src\box\Box.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
+    <ClCompile Include="src\box\BoxFactory.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
+    <ClCompile Include="src\box\FragileBox.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
+    <ClCompile Include="src\box\FrozenBox.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
+    <ClCompile Include="src\box\NormalBox.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
+    <ClCompile Include="src\box\Shape.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gimmick\ConveyorRushGimmick.cpp">
+      <Filter>src\gimmick</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gimmick\SupervisorGimmick.cpp">
+      <Filter>src\gimmick</Filter>
+    </ClCompile>
+    <ClCompile Include="src\input\InputHandler.cpp">
+      <Filter>src\input</Filter>
+    </ClCompile>
+    <ClCompile Include="src\main.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\play\NoticeBoard.cpp">
+      <Filter>src\play</Filter>
+    </ClCompile>
+    <ClCompile Include="src\play\ScoreKeeper.cpp">
+      <Filter>src\play</Filter>
+    </ClCompile>
+    <ClCompile Include="src\play\TutorialGuide.cpp">
+      <Filter>src\play</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\AnsiRenderer.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\ConsoleRenderer.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\Renderer.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\ScreenBuffer.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\TextEffect.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\TextUtil.cpp">
+      <Filter>src\render</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\DaySelectScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\EndingScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\FailMenuScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\PlayScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\SettlementScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\StoryScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\TitleScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\sound\SoundManager.cpp">
+      <Filter>src\sound</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stage\LineCountCondition.cpp">
+      <Filter>src\stage</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stage\Stage.cpp">
+      <Filter>src\stage</Filter>
+    </ClCompile>
+    <ClCompile Include="src\stage\TimeLimitCondition.cpp">
+      <Filter>src\stage</Filter>
+    </ClCompile>
+    <ClCompile Include="src\story\Script.cpp">
+      <Filter>src\story</Filter>
+    </ClCompile>
+    <ClCompile Include="src\story\WorkLog.cpp">
+      <Filter>src\story</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Game.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GameContext.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\board\Board.h">
+      <Filter>src\board</Filter>
+    </ClInclude>
+    <ClInclude Include="src\board\Cell.h">
+      <Filter>src\board</Filter>
+    </ClInclude>
+    <ClInclude Include="src\box\Box.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\box\BoxFactory.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\box\FragileBox.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\box\FrozenBox.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\box\NormalBox.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\box\Shape.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\common\FrameTimer.h">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="src\common\GameTypes.h">
+      <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gimmick\ConveyorRushGimmick.h">
+      <Filter>src\gimmick</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gimmick\Gimmick.h">
+      <Filter>src\gimmick</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gimmick\SupervisorGimmick.h">
+      <Filter>src\gimmick</Filter>
+    </ClInclude>
+    <ClInclude Include="src\input\InputHandler.h">
+      <Filter>src\input</Filter>
+    </ClInclude>
+    <ClInclude Include="src\play\NoticeBoard.h">
+      <Filter>src\play</Filter>
+    </ClInclude>
+    <ClInclude Include="src\play\ScoreKeeper.h">
+      <Filter>src\play</Filter>
+    </ClInclude>
+    <ClInclude Include="src\play\TutorialGuide.h">
+      <Filter>src\play</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\AnsiRenderer.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\ConsoleRenderer.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\Renderer.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\ScreenBuffer.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\TextEffect.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\TextUtil.h">
+      <Filter>src\render</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\DaySelectScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\EndingScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\FailMenuScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\PlayScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\Scene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\SettlementScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\StoryScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\TitleScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\sound\SoundManager.h">
+      <Filter>src\sound</Filter>
+    </ClInclude>
+    <ClInclude Include="src\stage\ClearCondition.h">
+      <Filter>src\stage</Filter>
+    </ClInclude>
+    <ClInclude Include="src\stage\LineCountCondition.h">
+      <Filter>src\stage</Filter>
+    </ClInclude>
+    <ClInclude Include="src\stage\Stage.h">
+      <Filter>src\stage</Filter>
+    </ClInclude>
+    <ClInclude Include="src\stage\TimeLimitCondition.h">
+      <Filter>src\stage</Filter>
+    </ClInclude>
+    <ClInclude Include="src\story\Script.h">
+      <Filter>src\story</Filter>
+    </ClInclude>
+    <ClInclude Include="src\story\WorkLog.h">
+      <Filter>src\story</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
