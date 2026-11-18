@@ -37,7 +37,7 @@ private:
 
     // ---- 게임 상태 (원본 전역변수 → 멤버변수) ----
     Board m_board;                     // total_block[21][14]
-    BoxFactory m_factory;              // make_new_block의 랜덤 생성 담당
+    std::unique_ptr<BoxFactory> m_factory;   // make_new_block의 랜덤 생성 담당 (다음 단계에서 PlayScene 전체를 다시 씀)
     std::unique_ptr<Box> m_currentBox; // block_shape. 회전 상태(block_angle)는 Box가 가질지 A와 확정
     std::unique_ptr<Box> m_nextBox;    // next_block_shape
     Point m_boxPos;
