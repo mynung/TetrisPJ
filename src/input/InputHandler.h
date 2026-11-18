@@ -28,4 +28,7 @@ private:
     static constexpr int kArrowLeft = 0x4B;
     static constexpr int kArrowRight = 0x4D;
     static constexpr int kSpace = ' ';
+    static constexpr int kEnter = '\r';        // Windows _getch의 Enter
+    static constexpr int kNewLine = '\n';      // macOS·Linux 터미널의 Enter
+    static constexpr int kEscape = 27;
 };
