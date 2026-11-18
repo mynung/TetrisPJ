@@ -8,7 +8,7 @@
 #include "scene/PlayScene.h"
 
 Game::Game()
-    : m_renderer(make_unique<ConsoleRenderer>())   // 추상 타입으로 들고, 구체 타입은 여기서 한 번만 정한다
+    : m_renderer(std::make_unique<ConsoleRenderer>())   // 추상 타입으로 들고, 구체 타입은 여기서 한 번만 정한다
 {
     changeScene(GameFlow{SceneType::Title, 0});    // 첫 장면도 일반 전환과 같은 경로로 시작 → onEnter가 빠짐없이 불림
 }
@@ -25,7 +25,7 @@ void Game::play()
         // update 도중에 장면을 지우면 실행 중인 자기 자신(this)을 삭제하는 셈이 되기 때문.
         handleResult(result);
 
-        this_thread::sleep_for(kFrameInterval);    // 원본 Sleep(15). 표준 라이브러리라 Windows 헤더 불필요
+        std::this_thread::sleep_for(kFrameInterval);    // 원본 Sleep(15). 표준 라이브러리라 Windows 헤더 불필요
     }
 }
 
@@ -64,7 +64,7 @@ void Game::changeScene(const GameFlow &next)
 {
     // 새 장면을 "먼저" 만든다.
     // 생성 중 예외가 나면 기존 장면은 onExit도 안 불리고 그대로 남는다 → 반쯤 바뀐 상태가 생기지 않음.
-    unique_ptr<Scene> newScene = createScene(next);
+    std::unique_ptr<Scene> newScene = createScene(next);
 
     if (m_currentScene)
     {
@@ -77,18 +77,18 @@ void Game::changeScene(const GameFlow &next)
     m_currentScene->onEnter(*m_renderer);
 }
 
-unique_ptr<Scene> Game::createScene(const GameFlow &step)
+std::unique_ptr<Scene> Game::createScene(const GameFlow &step)
 {
     switch (step.type)
     {
     case SceneType::Title:
-        return make_unique<TitleScene>();
+        return std::make_unique<TitleScene>();
     case SceneType::Play:
-        return make_unique<PlayScene>(step.num);   // 몇 번 스테이지부터 시작할지 넘긴다
+        return std::make_unique<PlayScene>(step.num);   // 몇 번 스테이지부터 시작할지 넘긴다
 
     case SceneType::Story:    // TODO(D): StoryScene이 Scene을 상속하면 여기서 생성
     case SceneType::Ending:   // TODO(D): EndingScene도 동일
-        throw logic_error("Game::createScene: 아직 연결되지 않은 장면");
+        throw std::logic_error("Game::createScene: 아직 연결되지 않은 장면");
     }
-    throw logic_error("Game::createScene: 알 수 없는 SceneType");
+    throw std::logic_error("Game::createScene: 알 수 없는 SceneType");
 }
