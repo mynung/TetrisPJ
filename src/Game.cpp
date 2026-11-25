@@ -12,6 +12,7 @@
 #include "scene/DaySelectScene.h"
 #include "scene/EndingScene.h"
 #include "scene/FailMenuScene.h"
+#include "scene/HowToScene.h"
 #include "scene/PlayScene.h"
 #include "scene/SettlementScene.h"
 #include "scene/StoryScene.h"
@@ -85,7 +86,18 @@ void Game::handleResult(SceneResult result)
     case SceneType::Title:
         if (result == SceneResult::Finished)
         {
-            changeScene(GameFlow{SceneType::DaySelect});
+            changeScene(GameFlow{ SceneType::DaySelect });
+        }
+        else if (result == SceneResult::ShowHowTo)
+        {
+            changeScene(GameFlow{ SceneType::HowTo });
+        }
+        break;
+
+    case SceneType::HowTo:
+        if (result == SceneResult::Back)
+        {
+            changeScene(GameFlow{ SceneType::Title });
         }
         break;
 
@@ -196,6 +208,8 @@ std::unique_ptr<Scene> Game::createScene(const GameFlow& flow)
     {
     case SceneType::Title:
         return std::make_unique<TitleScene>(m_context);
+    case SceneType::HowTo:
+        return std::make_unique<HowToScene>(m_context);
     case SceneType::DaySelect:
         return std::make_unique<DaySelectScene>(m_context);
     case SceneType::Play:

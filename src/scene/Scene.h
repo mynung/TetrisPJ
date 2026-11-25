@@ -9,6 +9,7 @@ class InputHandler;
 enum class SceneType
 {
     Title,        // 타이틀
+    HowTo,        // 게임 설명
     DaySelect,    // 근무일 선택 (클리어한 날 다음 날이 열림)
     Story,        // 대사 (근무 시작·클리어·실패, 엔딩)
     Play,         // 상하차 플레이
@@ -29,6 +30,7 @@ enum class SceneResult
     Retry,       // 같은 근무일 다시 하기
     Back,        // 한 단계 뒤로 (근무일 선택으로, 타이틀로)
     LeaveWork,   // 퇴근하기 → 정산
+    ShowHowTo,   // 타이틀에서 게임 설명 선택
     Quit         // 프로그램 종료 요청
 };
 

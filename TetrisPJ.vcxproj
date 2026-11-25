@@ -173,6 +173,7 @@
     <ClCompile Include="src\scene\DaySelectScene.cpp" />
     <ClCompile Include="src\scene\EndingScene.cpp" />
     <ClCompile Include="src\scene\FailMenuScene.cpp" />
+    <ClCompile Include="src\scene\HowToScene.cpp" />
     <ClCompile Include="src\scene\PlayScene.cpp" />
     <ClCompile Include="src\scene\SettlementScene.cpp" />
     <ClCompile Include="src\scene\StoryScene.cpp" />
@@ -213,6 +214,7 @@
     <ClInclude Include="src\scene\DaySelectScene.h" />
     <ClInclude Include="src\scene\EndingScene.h" />
     <ClInclude Include="src\scene\FailMenuScene.h" />
+    <ClInclude Include="src\scene\HowToScene.h" />
     <ClInclude Include="src\scene\PlayScene.h" />
     <ClInclude Include="src\scene\Scene.h" />
     <ClInclude Include="src\scene\SettlementScene.h" />
