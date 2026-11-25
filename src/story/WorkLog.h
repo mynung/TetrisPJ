@@ -4,7 +4,7 @@
 // 엔딩 종류 (기획안: 위에서부터 먼저 맞는 것 하나)
 enum class Ending
 {
-    A,   // 그린조아물류의 새 얼굴: 4일 모두 클리어 + 총점 8,000 이상 + 총 파손 5회 이하
+    A,   // 그린조아물류의 새 얼굴: 4일 모두 클리어 + 총 수당 100,000원 이상 + 총 파손 6회 이하
     B,   // 무사히 퇴근: 4일 모두 클리어
     C    // 내일 또 오자: 다 끝내지 못하고 퇴근
 };
@@ -14,18 +14,18 @@ struct DayResult
 {
     bool cleared = false;
     int lines = 0;    // 출고한 단 수
-    int score = 0;
-    int breaks = 0;   // 파손 횟수
+    int pay = 0;      // 번 수당(원). 기본급은 빼고
+    int breaks = 0;   // 파손 횟수 (파손·해동·중량 충격)
 };
 
-// 근무일 하나의 기록. 여러 번 했으면 가장 좋은 판을 남긴다 (클리어한 판 > 실패한 판, 같으면 점수 높은 판).
+// 근무일 하나의 기록. 여러 번 했으면 가장 좋은 판을 남긴다 (클리어한 판 > 실패한 판, 같으면 수당 많은 판).
 struct DayRecord
 {
     int attempts = 0;      // 시작한 판 수 (끝까지 간 판 + 처음부터 다시 한 판)
     bool played = false;   // 끝까지 간 판이 하나라도 있나 (정산서에 나오는 날)
     bool cleared = false;
     int lines = 0;
-    int score = 0;
+    int pay = 0;
     int breaks = 0;
 
     int retries() const { return attempts > 1 ? attempts - 1 : 0; }   // 재작업 횟수
@@ -37,9 +37,8 @@ struct DayRecord
 class WorkLog
 {
 public:
-    static constexpr int kWagePerPoint = 10;        // 점수 1점 = 10원
-    static constexpr int kEndingAScore = 8000;      // 엔딩 A 총점 기준 (4주차 밸런싱 때 조정)
-    static constexpr int kEndingAMaxBreaks = 5;     // 엔딩 A 총 파손 한도
+    static constexpr int kEndingAPay = 100000;      // 엔딩 A 총 수당 기준(원) (4주차 밸런싱 때 조정)
+    static constexpr int kEndingAMaxBreaks = 6;     // 엔딩 A 총 파손 한도 (해동·중량 충격 포함)
 
     // dayCount가 1보다 작으면 std::invalid_argument
     explicit WorkLog(int dayCount);
@@ -59,12 +58,12 @@ public:
     void countRestart(int day);
 
     bool allCleared() const;
-    int totalScore() const;     // 정산서에 나오는 날(played)의 점수 합
+    int totalPay() const;       // 정산서에 나오는 날(played)의 수당 합
     int totalBreaks() const;
     int totalLines() const;
     int totalRetries() const;
 
-    // 그날 일당(원). 클리어: 기본 일당 + 점수 × 10, 실패만 했으면: 기본 일당의 절반 + 점수 × 10, 안 했으면 0
+    // 그날 일당(원). 클리어: 기본급 + 수당, 실패만 했으면: 기본급의 절반 + 수당, 안 했으면 0
     static long long wage(const DayRecord& record, int baseWage);
 
     Ending ending() const;

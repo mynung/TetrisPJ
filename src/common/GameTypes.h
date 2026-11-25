@@ -60,6 +60,9 @@ enum class Command
     Confirm,    // Enter : 대사 넘기기 / 메뉴 선택
     Pause,      // P : 일시정지·해제
     Cancel,     // Esc : 일시정지 메뉴 / 뒤로 / 타이틀에서 종료
+    Backspace,  // ← 지우기 : 이름 입력
+    DemoClear,  // C : 시연 모드에서 즉시 클리어
+    DemoFail,   // F : 시연 모드에서 즉시 실패
     Other       // 그 밖의 키 ("아무 키나 누르세요" 같은 곳에서만 의미가 있다)
 };
 

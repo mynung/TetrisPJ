@@ -5,6 +5,7 @@
 #include "../input/InputHandler.h"
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
+#include "../story/TruckArt.h"
 
 static const int kScreenWidth = 80;
 
@@ -17,28 +18,18 @@ static const Point kTextPos = {5, 20};
 static const Point kCursorPos = {73, 21};
 static const int kBlinkHalfMs = 500;
 
-// 장면 분위기용 아스키 아트 (ASCII만 써서 어떤 인코딩·터미널에서도 폭이 같다)
-static const char* const kTruck[] = {
-    " ______________________________________",
-    "|                                      |\\________",
-    "|   GREENJOA LOGISTICS    HANBIT HUB   |   ____  \\",
-    "|                                      |  |    |  \\",
-    "|______________________________________|__|____|___\\",
-    "     (@)    (@)               (@)          (@)",
-};
-static const int kTruckLines = 6;
-static const int kTruckWidth = 52;   // 가장 긴 줄의 폭 → 그림 전체를 한 덩어리로 가운데에 놓는다
-static const int kTruckTop = 6;
+static const int kArtTop = 5;   // 트럭 그림 맨 윗줄 (그림은 대사 창 위 5~14줄에 들어간다)
 
 static void drawCentered(Renderer& renderer, int y, const std::string& text, Color color)
 {
     renderer.drawText(Point{TextUtil::centerX(text, 0, kScreenWidth), y}, text, color);
 }
 
-StoryScene::StoryScene(GameContext& context, const std::string& heading, const std::vector<DialogueLine>& lines)
+StoryScene::StoryScene(GameContext& context, const std::string& heading, const std::vector<DialogueLine>& lines, int artDay)
     : m_context(context)
     , m_heading(heading)
     , m_lines(lines)
+    , m_artDay(artDay)
 {
     if (m_lines.empty())
     {
@@ -90,10 +81,12 @@ void StoryScene::render(Renderer& renderer) const
 {
     drawCentered(renderer, 2, m_heading, Color::White);
 
-    const int artX = (kScreenWidth - kTruckWidth) / 2;
-    for (int i = 0; i < kTruckLines; ++i)
+    // 근무일마다 다른 트럭. 그림 전체를 한 덩어리로 가운데에 놓는다 (줄마다 가운데 맞추면 그림이 틀어진다)
+    const std::vector<std::string>& art = TruckArt::forDay(m_artDay);
+    const int artX = (kScreenWidth - TruckArt::widthOf(art)) / 2;
+    for (int i = 0; i < static_cast<int>(art.size()); ++i)
     {
-        renderer.drawText(Point{artX, kTruckTop + i}, kTruck[i], Color::DarkGray);
+        renderer.drawText(Point{artX, kArtTop + i}, art[i], TruckArt::colorForDay(m_artDay));
     }
 
     const DialogueLine& line = m_lines[m_index];

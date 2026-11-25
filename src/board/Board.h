@@ -48,6 +48,13 @@ public:
     // 맨 위 줄 위쪽까지 얼마나 쌓였는지 (가장 높은 칸이 있는 줄 번호, 비었으면 kHeight)
     int topFilledRow() const;
 
+    // 냉동 칸의 남은 시간을 dtMs만큼 줄이고, 다 된 칸은 파손된 칸 ▒로 바꾼다. 녹은 칸 수를 돌려준다
+    int updateThaw(int dtMs);
+
+    // cells(방금 고정한 중량 박스)의 상하좌우에 붙은 칸 중 아직 안 깨진 박스를 ▒로 바꾼다.
+    // cells 자신과 빈칸은 건드리지 않는다. 바뀐 칸 수를 돌려준다
+    int crushAround(const std::vector<Point>& cells);
+
 private:
     bool isRowFull(int y) const;      // y번 줄이 꽉 찼나
     static bool isInside(Point pos);

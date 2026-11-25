@@ -15,7 +15,8 @@ struct StageInfo
     int dropIntervalMs = 800;     // 시작 낙하 간격 (한 칸 내려오는 데 걸리는 시간)
     int stickRate = 20;           // 막대 모양 확률(%)
     BoxMix mix;                   // 박스 종류 비율
-    int baseWage = 0;             // 클리어 기본 일당(원)
+    int thawMs = 0;               // 냉동 박스가 고정된 뒤 녹을 때까지 (0이면 녹지 않음)
+    int baseWage = 0;             // 클리어 기본급(원). 실패만 했으면 절반
     bool hasTutorial = false;     // 1일차 튜토리얼 팁
 };
 
@@ -28,7 +29,7 @@ struct StageInfo
 class Stage
 {
 public:
-    // 수치가 잘못되면(낙하 간격 0 이하, 조건 없음, 확률·비율 범위 밖 등) std::invalid_argument.
+    // 수치가 잘못되면(낙하 간격 0 이하, 조건 없음, 확률·비율·시간 범위 밖 등) std::invalid_argument.
     // 게임 시작 때 모든 스테이지를 만들어 두므로, 데이터 실수는 플레이 도중이 아니라 시작할 때 드러난다.
     // gimmicks: 기믹 견본들. 판을 시작할 때마다 clone()으로 새로 만들어 쓴다.
     Stage(StageInfo info, std::unique_ptr<ClearCondition> clearCondition, std::vector<std::unique_ptr<Gimmick>> gimmicks);
@@ -47,6 +48,9 @@ public:
 
     // 이 스테이지의 기믹을 처음 상태로 새로 만든다 (판을 시작할 때마다 부른다)
     std::vector<std::unique_ptr<Gimmick>> createGimmicks() const;
+
+    // 기믹 견본 목록 (설명 화면이 이름·규칙을 읽어 보여준다. 직접 돌리지는 않는다)
+    const std::vector<std::unique_ptr<Gimmick>>& gimmicks() const { return m_gimmicks; }
 
 private:
     StageInfo m_info;

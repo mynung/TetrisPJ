@@ -5,6 +5,8 @@
 
 #include <stdexcept>   // std::runtime_error
 
+#include "../common/Clock.h"
+
 #ifndef NOMINMAX
 #define NOMINMAX       // <Windows.h>의 min·max 매크로가 std::min·std::max를 깨뜨리지 않게
 #endif
@@ -35,8 +37,6 @@ ConsoleRenderer::ConsoleRenderer()
     {
         throw std::runtime_error("콘솔 창을 가로 80칸, 세로 25줄 이상으로 키운 뒤 다시 실행해 주세요.");
     }
-    GetConsoleScreenBufferInfo(m_output, &info);   // fitWindow가 창 크기를 바꿨을 수 있으니 다시 읽는다
-    m_origin = Point{info.srWindow.Left, info.srWindow.Top};
 
     // 2. 소멸자에서 되돌릴 값을 저장한다
     m_originalColor = info.wAttributes;
@@ -48,19 +48,9 @@ ConsoleRenderer::ConsoleRenderer()
     }
 
     // 3. 설정 (여기부터는 예외를 던지지 않는다)
-    cursor.dwSize = m_originalCursorSize;
-    cursor.bVisible = FALSE;   // 깜빡이는 커서를 숨긴다 (원본은 gotoxy(77, 23)으로 구석에 치웠다)
-    SetConsoleCursorInfo(m_output, &cursor);
-
-    // 4. 보이는 창 전체를 빈칸으로 만든다 → 실제 화면이 m_front(전부 빈칸)와 같아진다
-    const DWORD windowWidth = static_cast<DWORD>(info.srWindow.Right - info.srWindow.Left + 1);
-    for (SHORT row = info.srWindow.Top; row <= info.srWindow.Bottom; ++row)
-    {
-        const COORD start = {info.srWindow.Left, row};
-        DWORD written = 0;
-        FillConsoleOutputCharacterA(m_output, ' ', windowWidth, start, &written);
-        FillConsoleOutputAttribute(m_output, kDefaultColor, windowWidth, start, &written);
-    }
+    //    창 크기를 처음 기억하면서 커서를 숨기고(원본은 gotoxy(77, 23)으로 구석에 치웠다) 창 전체를 비운다
+    //    → 실제 화면이 m_front(전부 빈칸)와 같아진다
+    syncWindow();
 }
 
 ConsoleRenderer::~ConsoleRenderer()
@@ -88,6 +78,12 @@ void ConsoleRenderer::drawText(Point pos, const std::string& text, Color color)
 
 void ConsoleRenderer::present()
 {
+    // 창이 80×25보다 작으면 안내 문구를 띄운 채 커질 때까지 기다린다 (그동안 게임도 멈춘다)
+    while (!syncWindow())
+    {
+        Clock::sleepMs(kResizeWaitMs);
+    }
+
     bool hasColor = false;              // 이번 present에서 아직 글자 색을 정하지 않았다
     Color currentColor = Color::Gray;
 
@@ -185,6 +181,66 @@ bool ConsoleRenderer::fitWindow()
     }
     return info.srWindow.Right - info.srWindow.Left + 1 >= kScreenWidth
         && info.srWindow.Bottom - info.srWindow.Top + 1 >= kScreenHeight;
+}
+
+bool ConsoleRenderer::syncWindow()
+{
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (!GetConsoleScreenBufferInfo(m_output, &info))
+    {
+        return true;   // 창 정보를 못 읽으면 확인 없이 그린다 (게임이 멈추지 않게)
+    }
+    const int width = info.srWindow.Right - info.srWindow.Left + 1;
+    const int height = info.srWindow.Bottom - info.srWindow.Top + 1;
+    const Point origin = {info.srWindow.Left, info.srWindow.Top};
+    const bool fits = width >= kScreenWidth && height >= kScreenHeight;
+    if (width == m_windowWidth && height == m_windowHeight && origin == m_origin)
+    {
+        return fits;   // 그대로다 (거의 모든 프레임)
+    }
+
+    // 창을 줄이거나 늘리면 콘솔이 글자를 다시 배치하거나 스크롤해서
+    // 실제 화면이 m_front(우리가 기억하는 화면)와 달라진다. 바뀐 칸만 그리면 화면이 깨지므로,
+    // 창을 비우고 m_front도 비워서 다음 출력 때 화면 전체를 처음부터 다시 그린다.
+    m_windowWidth = width;
+    m_windowHeight = height;
+    m_origin = origin;
+    hideCursor();   // 창 크기를 바꾸면 커서가 다시 보이는 콘솔이 있다
+    clearWindow();
+    m_front.clear();
+
+    if (!fits)
+    {
+        SetConsoleTextAttribute(m_output, static_cast<WORD>(Color::Yellow));
+        writeAt(Point{0, 0}, "창을 80x25 이상으로");
+        writeAt(Point{0, 1}, "키워 주세요.");
+    }
+    return fits;
+}
+
+void ConsoleRenderer::clearWindow()
+{
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (!GetConsoleScreenBufferInfo(m_output, &info))
+    {
+        return;
+    }
+    const DWORD windowWidth = static_cast<DWORD>(info.srWindow.Right - info.srWindow.Left + 1);
+    for (SHORT row = info.srWindow.Top; row <= info.srWindow.Bottom; ++row)
+    {
+        const COORD start = {info.srWindow.Left, row};
+        DWORD written = 0;
+        FillConsoleOutputCharacterA(m_output, ' ', windowWidth, start, &written);
+        FillConsoleOutputAttribute(m_output, kDefaultColor, windowWidth, start, &written);
+    }
+}
+
+void ConsoleRenderer::hideCursor()
+{
+    CONSOLE_CURSOR_INFO cursor;
+    cursor.dwSize = m_originalCursorSize;
+    cursor.bVisible = FALSE;
+    SetConsoleCursorInfo(m_output, &cursor);
 }
 
 void ConsoleRenderer::writeAt(Point pos, const std::string& text)

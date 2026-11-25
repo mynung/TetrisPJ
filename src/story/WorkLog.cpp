@@ -48,10 +48,10 @@ void WorkLog::record(int day, const DayResult& result)
     DayRecord& rec = at(day);
     ++rec.attempts;
 
-    // 이번 판이 더 좋은 기록이면 바꾼다: 클리어가 실패보다 낫고, 같으면 점수가 높은 쪽
+    // 이번 판이 더 좋은 기록이면 바꾼다: 클리어가 실패보다 낫고, 같으면 수당이 많은 쪽
     const bool better = !rec.played
         || (result.cleared && !rec.cleared)
-        || (result.cleared == rec.cleared && result.score > rec.score);
+        || (result.cleared == rec.cleared && result.pay > rec.pay);
     if (!better)
     {
         return;
@@ -59,7 +59,7 @@ void WorkLog::record(int day, const DayResult& result)
     rec.played = true;
     rec.cleared = rec.cleared || result.cleared;
     rec.lines = result.lines;
-    rec.score = result.score;
+    rec.pay = result.pay;
     rec.breaks = result.breaks;
 }
 
@@ -80,12 +80,12 @@ bool WorkLog::allCleared() const
     return true;
 }
 
-int WorkLog::totalScore() const
+int WorkLog::totalPay() const
 {
     int sum = 0;
     for (const DayRecord& rec : m_days)
     {
-        sum += rec.played ? rec.score : 0;
+        sum += rec.played ? rec.pay : 0;
     }
     return sum;
 }
@@ -127,7 +127,7 @@ long long WorkLog::wage(const DayRecord& record, int baseWage)
         return 0;
     }
     const long long base = record.cleared ? baseWage : baseWage / 2;
-    return base + static_cast<long long>(record.score) * kWagePerPoint;
+    return base + record.pay;
 }
 
 Ending WorkLog::ending() const
@@ -136,7 +136,7 @@ Ending WorkLog::ending() const
     {
         return Ending::C;
     }
-    if (totalScore() >= kEndingAScore && totalBreaks() <= kEndingAMaxBreaks)
+    if (totalPay() >= kEndingAPay && totalBreaks() <= kEndingAMaxBreaks)
     {
         return Ending::A;
     }

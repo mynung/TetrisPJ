@@ -18,6 +18,9 @@ struct StageProgress
 class ClearCondition
 {
 public:
+    // 빨리 끝냈을 때 1초당 붙는 조기 완료 수당(원). 모든 조건이 같은 값을 쓴다
+    static const int kTimeBonusPerSecond = 200;
+
     // Stage가 unique_ptr<ClearCondition>으로 자식 객체를 지우므로 가상 소멸자가 필요하다.
     virtual ~ClearCondition() = default;
 
@@ -31,6 +34,12 @@ public:
     // isFailed가 true일 때 결과 창에 띄울 말
     virtual std::string failReason(const StageProgress& progress) const;
 
+    // 목표 설명 ("15단 적재", "3분 안에 10단 적재"). 근무일 선택·설명 화면에 쓴다
+    virtual std::string describe() const = 0;
+
+    // 조기 완료 수당 규칙 설명 ("1분 30초 안에 끝내면 남은 1초당 200원"). 수당이 없으면 빈 문자열
+    virtual std::string bonusRule() const;
+
     // HUD "남은 단 7 / 15"에 쓸 목표 단 수와 남은 단 수
     virtual int targetLines() const = 0;
     virtual int remainingLines(const StageProgress& progress) const = 0;
@@ -39,6 +48,10 @@ public:
     virtual bool hasTimeLimit() const;
     virtual int timeLeftMs(const StageProgress& progress) const;
 
-    // 클리어한 순간 더해 줄 보너스 점수 (예: 남은 시간 1초당 +10). 기본은 0
+    // 지금 클리어하면 받을 조기 완료 수당(원). 빨리 끝낼수록 많다 (시간에 따른 차별화). 기본은 0
     virtual int clearBonus(const StageProgress& progress) const;
+
+protected:
+    // ms → "1분 30초" / "3분" / "45초"
+    static std::string formatDuration(int ms);
 };

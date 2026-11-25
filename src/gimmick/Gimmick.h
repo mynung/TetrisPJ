@@ -39,14 +39,18 @@ public:
     // (재도전하면 가속 단계·순찰 타이머가 처음부터여야 하므로). 어떤 기믹인지 몰라도 복제할 수 있다 (다형성)
     virtual std::unique_ptr<Gimmick> clone() const = 0;
 
+    // 근무 설명 화면에 보여줄 이름과 한 줄 규칙. 설명 화면은 어떤 기믹인지 몰라도 이 두 함수로 그린다
+    virtual std::string name() const = 0;          // "컨베이어 가속"
+    virtual std::string description() const = 0;   // "30초마다 박스가 빨리 내려온다"
+
     // 게임 시간이 흐를 때만 불린다 (일시정지·대사·줄 삭제 연출 중에는 안 불림)
     virtual void update(int dtMs, GimmickHost& host) = 0;
 
     // 줄이 지워진 직후. lines = 이번에 동시에 지운 단 수. 기본은 아무 일 없음
     virtual void onLinesCleared(int /*lines*/, GimmickHost& /*host*/) {}
 
-    // 줄 삭제 점수·파손 감점에 곱할 배율. 대부분 1
-    virtual int scoreMultiplier() const { return 1; }
+    // 출고 수당·파손 감점에 곱할 배율. 대부분 1
+    virtual int payMultiplier() const { return 1; }
 
     // HUD에 보여줄 상태 한 줄. 보여줄 게 없으면 text가 빈 HudLine
     virtual HudLine hudLine() const { return HudLine(); }

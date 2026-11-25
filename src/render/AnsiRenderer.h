@@ -33,9 +33,12 @@ public:
 private:
     static bool readWindowSize(int& columns, int& rows);   // 터미널 창 크기. 터미널이 아니면 false
     bool fitWindow();                                       // 창이 80×25보다 작으면 키워 본다. 끝나고 80×25 이상이면 true
+    bool syncWindow();                                      // 창 크기가 바뀌었으면 화면을 비우고 전체를 다시 그리게 한다. 80×25 이상이면 true
     static std::string colorCode(Color color);              // Color(Windows 콘솔 색 번호) → ANSI 글자색 문자열
     static std::string moveCode(Point pos);                 // 화면 좌표 → ANSI 커서 이동 문자열
 
     ScreenBuffer m_back;    // 이번 프레임에 그리는 중인 화면
     ScreenBuffer m_front;   // 지금 터미널에 보이는 화면
+    int m_columns = 0;      // 마지막으로 확인한 창 크기 (바뀌면 전체를 다시 그린다)
+    int m_rows = 0;
 };

@@ -128,6 +128,61 @@ int Board::topFilledRow() const
     return kHeight;
 }
 
+int Board::updateThaw(int dtMs)
+{
+    int thawed = 0;
+    for (Row& row : m_rows)
+    {
+        for (Cell& cell : row)
+        {
+            if (cell.kind != CellKind::Frozen || cell.thawLeftMs <= 0)
+            {
+                continue;   // 냉동 칸이 아니거나, 녹지 않는 냉동 칸
+            }
+            cell.thawLeftMs -= dtMs;
+            if (cell.thawLeftMs <= 0)
+            {
+                cell = brokenCell();
+                ++thawed;
+            }
+        }
+    }
+    return thawed;
+}
+
+int Board::crushAround(const std::vector<Point>& cells)
+{
+    const Point directions[] = {{0, 1}, {-1, 0}, {1, 0}, {0, -1}};   // 아래, 왼쪽, 오른쪽, 위
+    int crushed = 0;
+    for (const Point& p : cells)
+    {
+        for (const Point& d : directions)
+        {
+            const Point next = p + d;
+            if (!isInside(next))
+            {
+                continue;
+            }
+            bool isOwnCell = false;   // 중량 박스 자기 칸은 깨지지 않는다
+            for (const Point& own : cells)
+            {
+                if (own == next)
+                {
+                    isOwnCell = true;
+                }
+            }
+            Cell& cell = m_rows[next.y][next.x];
+            if (isOwnCell || cell.isEmpty() || cell.kind == CellKind::Broken)
+            {
+                continue;
+            }
+            cell = brokenCell();
+            ++crushed;
+        }
+    }
+    return crushed;
+}
+
 bool Board::isRowFull(int y) const
 {
     for (const Cell& cell : m_rows[y])

@@ -8,6 +8,7 @@
 
 Command InputHandler::poll()
 {
+    m_lastChar = 0;
     if (_kbhit() == 0)
     {
         return Command::None;
@@ -20,6 +21,10 @@ Command InputHandler::poll()
     if (isPrefix(code))
     {
         extendedCode = _getch();
+    }
+    else if (code >= ' ' && code <= '~')
+    {
+        m_lastChar = static_cast<char>(code);   // 화면에 찍을 수 있는 ASCII 글자
     }
     return translate(code, extendedCode);
 }
@@ -60,9 +65,18 @@ Command InputHandler::translate(int code, int extendedCode)
         return Command::Confirm;
     case kEscape:
         return Command::Cancel;
+    case kBackspace:
+    case kDelete:
+        return Command::Backspace;
     case 'p':
     case 'P':
         return Command::Pause;
+    case 'c':
+    case 'C':
+        return Command::DemoClear;
+    case 'f':
+    case 'F':
+        return Command::DemoFail;
     default:
         return Command::Other;         // 그 밖의 글자 키: "아무 키나 누르세요"에서만 의미가 있다
     }

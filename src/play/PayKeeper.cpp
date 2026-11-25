@@ -1,14 +1,16 @@
-﻿#include "ScoreKeeper.h"
+﻿#include "PayKeeper.h"
 
-#include <algorithm>
-
-LineClearScore ScoreKeeper::scoreLines(const std::vector<Board::Row>& rows, int multiplier)
+LineClearPay PayKeeper::payLines(const std::vector<Board::Row>& rows, int multiplier)
 {
-    LineClearScore result;
+    LineClearPay result;
     result.lines = static_cast<int>(rows.size());
 
-    const std::size_t index = std::min(rows.size(), kLineScores.size() - 1);
-    result.base = kLineScores[index] * multiplier;
+    int index = result.lines;
+    if (index >= static_cast<int>(kLinePays.size()))
+    {
+        index = static_cast<int>(kLinePays.size()) - 1;   // 5단 이상은 4단과 같게
+    }
+    result.base = kLinePays[index] * multiplier;
 
     for (const Board::Row& row : rows)
     {
@@ -33,19 +35,27 @@ LineClearScore ScoreKeeper::scoreLines(const std::vector<Board::Row>& rows, int 
     result.safeBonus = result.safeCells * kSafeLoadPerCell;
     result.frozenBonus = result.frozenBundles * kFrozenBundleBonus;
 
-    m_score += result.total();
+    m_pay += result.total();
     return result;
 }
 
-int ScoreKeeper::applyBreak(int multiplier)
+int PayKeeper::applyBreak(int multiplier)
 {
     ++m_breaks;
-    const int penalty = std::min(m_score, kBreakPenalty * multiplier);
-    m_score -= penalty;
+    int penalty = kBreakPenalty * multiplier;
+    if (penalty > m_pay)
+    {
+        penalty = m_pay;   // 0원 아래로 내려가지 않게
+    }
+    m_pay -= penalty;
     return penalty;
 }
 
-void ScoreKeeper::addBonus(int points)
+void PayKeeper::addBonus(int won)
 {
-    m_score = std::max(0, m_score + points);
+    m_pay += won;
+    if (m_pay < 0)
+    {
+        m_pay = 0;
+    }
 }

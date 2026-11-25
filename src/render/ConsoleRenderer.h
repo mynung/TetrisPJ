@@ -34,14 +34,20 @@ public:
 private:
     static unsigned int getTargetCodePage();            // 문자열 인코딩에 맞는 콘솔 코드 페이지 (UTF-8: 65001, CP949: 949)
     bool fitWindow();                                   // 창이 80×25보다 작으면 키워 본다. 끝나고 80×25 이상이면 true
+    bool syncWindow();                                  // 창 크기·위치가 바뀌었으면 화면을 비우고 전체를 다시 그리게 한다. 80×25 이상이면 true
+    void clearWindow();                                 // 지금 보이는 창 전체를 빈칸으로 만든다
+    void hideCursor();
     void writeAt(Point pos, const std::string& text);   // 콘솔의 pos 위치에 text를 바로 출력한다
 
     static constexpr unsigned short kDefaultColor = static_cast<unsigned short>(Color::Gray);   // 검은 바탕에 회색 글자
+    static const int kResizeWaitMs = 100;               // 창이 작을 때 다시 확인하는 간격
 
     ScreenBuffer m_back;                   // 이번 프레임에 그리는 중인 화면
     ScreenBuffer m_front;                  // 지금 콘솔에 보이는 화면
     void* m_output;                        // 콘솔 출력 핸들. Windows의 HANDLE은 void*라서 헤더에 <Windows.h> 없이 이렇게 둔다
     Point m_origin;                        // 콘솔 창 안에서 우리 화면 (0, 0)의 실제 위치
+    int m_windowWidth = 0;                 // 마지막으로 확인한 창 크기 (바뀌면 전체를 다시 그린다)
+    int m_windowHeight = 0;
     unsigned short m_originalColor;        // 소멸자에서 되돌릴 글자 색
     unsigned long m_originalCursorSize;    // 소멸자에서 되돌릴 커서 크기
     bool m_originalCursorVisible;          // 소멸자에서 되돌릴 커서 표시 여부
