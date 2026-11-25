@@ -143,7 +143,15 @@ SceneResult PlayScene::updatePlaying(InputHandler& input, int dtMs)
     m_tutorial.update(dtMs);
     warnTimeLeft();
 
-    // 3. 자동 낙하. 프레임 수가 아니라 실제 시간으로 잰다 (원본: i % speed)
+    // 3. 시간 제한은 줄을 지우지 않아도 판정해야 한다.
+    //    자동 낙하보다 먼저 본다: 시간이 다 된 뒤에 고정된 박스로 목표를 채우는 일이 없게
+    checkConditions();
+    if (m_phase != Phase::Playing)
+    {
+        return SceneResult::Ongoing;
+    }
+
+    // 4. 자동 낙하. 프레임 수가 아니라 실제 시간으로 잰다 (원본: i % speed)
     m_dropTimerMs += dtMs;
     if (m_dropTimerMs >= m_dropIntervalMs)
     {
@@ -153,12 +161,6 @@ SceneResult PlayScene::updatePlaying(InputHandler& input, int dtMs)
         {
             lockCurrent();
         }
-    }
-
-    // 4. 시간 제한 같은 조건은 줄을 지우지 않아도 판정해야 한다
-    if (m_phase == Phase::Playing)
-    {
-        checkConditions();
     }
     return SceneResult::Ongoing;
 }

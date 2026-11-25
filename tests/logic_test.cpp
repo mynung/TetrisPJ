@@ -159,6 +159,8 @@ static void testConditions()
     TimeLimitCondition timed(make_unique<LineCountCondition>(10), 180000);
     check(timed.isCleared(progressOf(10, 179000)), "제한 시간 안에 10단 → 클리어");
     check(timed.isFailed(progressOf(9, 180000)) && timed.failReason(progressOf(9, 180000)) == "시간 초과", "180초에 9단 → 시간 초과");
+    check(!timed.isCleared(progressOf(10, 180000)) && timed.isFailed(progressOf(10, 180000)),
+          "시간이 끝난 순간 10단 → 클리어 아니면 실패 (판이 안 끝나던 버그)");
     check(timed.timeLeftMs(progressOf(0, 46000)) == 134000, "남은 시간 = 제한 - 경과");
     check(timed.clearBonus(progressOf(10, 46500)) == 133 * 10, "남은 초(버림) × 10점 보너스");
 
