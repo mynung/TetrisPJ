@@ -1,5 +1,4 @@
 ﻿#pragma once
-#include <chrono>
 #include <string>
 #include <vector>
 
@@ -17,22 +16,22 @@
 class StoryScene : public Scene
 {
 public:
-    // lines는 script 모듈의 정적 데이터를 가리킨다 (프로그램이 끝날 때까지 살아 있음).
+    // lines는 Script의 static 데이터를 가리킨다 (프로그램이 끝날 때까지 살아 있음).
     // 대사가 하나도 없으면 std::invalid_argument
-    StoryScene(GameContext& context, std::string heading, const std::vector<DialogueLine>& lines);
+    StoryScene(GameContext& context, const std::string& heading, const std::vector<DialogueLine>& lines);
 
     void onEnter() override;
     SceneResult update(InputHandler& input) override;
     void render(Renderer& renderer) const override;
 
 private:
-    void showLine(std::size_t index);
+    void showLine(int index);
 
     GameContext& m_context;
     std::string m_heading;                       // 화면 위쪽 제목 ("3일차 · 추석 대목")
     const std::vector<DialogueLine>& m_lines;
-    std::size_t m_index = 0;
+    int m_index = 0;
     TextEffect m_typer;
     FrameTimer m_timer;
-    std::chrono::milliseconds m_blink{0};        // ▼ 깜빡임용 시계
+    int m_blinkMs = 0;                           // ▼ 깜빡임용 시계
 };

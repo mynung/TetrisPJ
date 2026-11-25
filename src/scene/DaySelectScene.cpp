@@ -1,35 +1,31 @@
 ﻿#include "DaySelectScene.h"
 
 #include <string>
-#include <string_view>
 
 #include "../input/InputHandler.h"
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-namespace
+static const int kScreenWidth = 80;
+static const int kListX = 12;
+static const int kListTop = 6;
+static const int kRowGap = 2;
+
+static void drawCentered(Renderer& renderer, int y, const std::string& s, Color color)
 {
-    constexpr int kScreenWidth = 80;
-    constexpr int kListX = 12;
-    constexpr int kListTop = 6;
-    constexpr int kRowGap = 2;
+    renderer.drawText(Point{TextUtil::centerX(s, 0, kScreenWidth), y}, s, color);
+}
 
-    void drawCentered(Renderer& renderer, int y, std::string_view s, Color color)
+// "목표 5단" / "목표 180초 안에 10단"
+static std::string goalText(const Stage& stage)
+{
+    const ClearCondition& condition = stage.clearCondition();
+    std::string goal = "목표 ";
+    if (condition.hasTimeLimit())
     {
-        renderer.drawText(Point{text::centerX(s, 0, kScreenWidth), y}, s, color);
+        goal += std::to_string(condition.timeLeftMs(StageProgress()) / 1000) + "초 안에 ";
     }
-
-    // "목표 5단" / "목표 180초 안에 10단"
-    std::string goalText(const Stage& stage)
-    {
-        const ClearCondition& condition = stage.clearCondition();
-        std::string goal = "목표 ";
-        if (const auto limit = condition.timeLeft(StageProgress{}))
-        {
-            goal += std::to_string(limit->count() / 1000) + "초 안에 ";
-        }
-        return goal + std::to_string(condition.targetLines()) + "단";
-    }
+    return goal + std::to_string(condition.targetLines()) + "단";
 }
 
 DaySelectScene::DaySelectScene(GameContext& context)
@@ -47,11 +43,11 @@ DaySelectScene::DaySelectScene(GameContext& context)
 
     // 처음 커서는 "아직 클리어하지 않은 열린 날" (없으면 마지막으로 연 날)
     m_cursor = static_cast<int>(m_items.size()) - 2;
-    for (std::size_t i = 0; i + 1 < m_items.size(); ++i)
+    for (int i = 0; i + 1 < static_cast<int>(m_items.size()); ++i)
     {
         if (!log.day(m_items[i].day).cleared)
         {
-            m_cursor = static_cast<int>(i);
+            m_cursor = i;
             break;
         }
     }
@@ -75,7 +71,7 @@ SceneResult DaySelectScene::update(InputHandler& input)
         case Command::Confirm:
         {
             m_context.sound.play(Sfx::Select);
-            const Item& item = m_items[static_cast<std::size_t>(m_cursor)];
+            const Item& item = m_items[m_cursor];
             if (item.day == 0)
             {
                 return SceneResult::LeaveWork;
@@ -103,12 +99,12 @@ void DaySelectScene::render(Renderer& renderer) const
     {
         const int y = kListTop + (day - 1) * kRowGap;
         const Stage& stage = m_context.stage(day);
-        const bool selected = m_items[static_cast<std::size_t>(m_cursor)].day == day;
+        const bool selected = m_items[m_cursor].day == day;
         const std::string cursor = selected ? "> " : "  ";
 
         if (!log.isUnlocked(day))
         {
-            renderer.drawText(Point{kListX, y}, cursor + text::padRight(std::to_string(day) + "일차 · ???", 24) + "잠김", Color::DarkGray);
+            renderer.drawText(Point{kListX, y}, cursor + TextUtil::padRight(std::to_string(day) + "일차 · ???", 24) + "잠김", Color::DarkGray);
             continue;
         }
 
@@ -117,29 +113,29 @@ void DaySelectScene::render(Renderer& renderer) const
         Color color = Color::Gray;
         if (rec.cleared)
         {
-            status = "완료   최고 " + text::formatNumber(rec.score) + "점";
+            status = "완료   최고 " + TextUtil::formatNumber(rec.score) + "점";
             color = Color::Green;
         }
         else if (rec.played)
         {
-            status = "실패   최고 " + text::formatNumber(rec.score) + "점";
+            status = "실패   최고 " + TextUtil::formatNumber(rec.score) + "점";
             color = Color::Red;
         }
-        renderer.drawText(Point{kListX, y}, cursor + text::padRight(stage.title(), 24), selected ? Color::Yellow : Color::White);
+        renderer.drawText(Point{kListX, y}, cursor + TextUtil::padRight(stage.title(), 24), selected ? Color::Yellow : Color::White);
         renderer.drawText(Point{kListX + 26, y}, status, color);
     }
 
     const int leaveY = kListTop + m_context.dayCount() * kRowGap + 1;
-    const bool leaveSelected = m_items[static_cast<std::size_t>(m_cursor)].day == 0;
+    const bool leaveSelected = m_items[m_cursor].day == 0;
     renderer.drawText(Point{kListX, leaveY}, std::string(leaveSelected ? "> " : "  ") + "퇴근하기 (일당 정산)",
                       leaveSelected ? Color::Yellow : Color::Gray);
 
     // 고른 날의 정보
-    const int day = m_items[static_cast<std::size_t>(m_cursor)].day;
+    const int day = m_items[m_cursor].day;
     if (day > 0)
     {
         const Stage& stage = m_context.stage(day);
-        drawCentered(renderer, 18, goalText(stage) + "   ·   기본 일당 " + text::formatNumber(stage.baseWage()) + "원", Color::Gray);
+        drawCentered(renderer, 18, goalText(stage) + "   ·   기본 일당 " + TextUtil::formatNumber(stage.baseWage()) + "원", Color::Gray);
         if (log.day(day).cleared)
         {
             drawCentered(renderer, 19, "클리어한 날은 다시 해서 기록을 올릴 수 있다.", Color::DarkGray);

@@ -1,49 +1,43 @@
 ﻿#include "StoryScene.h"
 
-#include <algorithm>
-#include <array>
 #include <stdexcept>
-#include <string_view>
 
 #include "../input/InputHandler.h"
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-namespace
+static const int kScreenWidth = 80;
+
+// 대사 창 (기획안: 화면 아래 (2, 18) ~ (77, 22))
+static const Point kBoxPos = {2, 18};
+static const int kBoxWidth = 76;
+static const int kBoxHeight = 5;
+static const Point kNamePos = {5, 19};
+static const Point kTextPos = {5, 20};
+static const Point kCursorPos = {73, 21};
+static const int kBlinkHalfMs = 500;
+
+// 장면 분위기용 아스키 아트 (ASCII만 써서 어떤 인코딩·터미널에서도 폭이 같다)
+static const char* const kTruck[] = {
+    " ______________________________________",
+    "|                                      |\\________",
+    "|   GREENJOA LOGISTICS    HANBIT HUB   |   ____  \\",
+    "|                                      |  |    |  \\",
+    "|______________________________________|__|____|___\\",
+    "     (@)    (@)               (@)          (@)",
+};
+static const int kTruckLines = 6;
+static const int kTruckWidth = 52;   // 가장 긴 줄의 폭 → 그림 전체를 한 덩어리로 가운데에 놓는다
+static const int kTruckTop = 6;
+
+static void drawCentered(Renderer& renderer, int y, const std::string& text, Color color)
 {
-    using std::chrono::milliseconds;
-
-    constexpr int kScreenWidth = 80;
-
-    // 대사 창 (기획안: 화면 아래 (2, 18) ~ (77, 22))
-    constexpr Point kBoxPos{2, 18};
-    constexpr int kBoxWidth = 76;
-    constexpr int kBoxHeight = 5;
-    constexpr Point kNamePos{5, 19};
-    constexpr Point kTextPos{5, 20};
-    constexpr Point kCursorPos{73, 21};
-    constexpr milliseconds kBlinkHalf{500};
-
-    // 장면 분위기용 아스키 아트 (ASCII만 써서 어떤 인코딩·터미널에서도 폭이 같다)
-    constexpr std::array<std::string_view, 6> kTruck{
-        " ______________________________________",
-        "|                                      |\\________",
-        "|   GREENJOA LOGISTICS    HANBIT HUB   |   ____  \\",
-        "|                                      |  |    |  \\",
-        "|______________________________________|__|____|___\\",
-        "     (@)    (@)               (@)          (@)",
-    };
-    constexpr int kTruckTop = 6;
-
-    void drawCentered(Renderer& renderer, int y, std::string_view s, Color color)
-    {
-        renderer.drawText(Point{text::centerX(s, 0, kScreenWidth), y}, s, color);
-    }
+    renderer.drawText(Point{TextUtil::centerX(text, 0, kScreenWidth), y}, text, color);
 }
 
-StoryScene::StoryScene(GameContext& context, std::string heading, const std::vector<DialogueLine>& lines)
+StoryScene::StoryScene(GameContext& context, const std::string& heading, const std::vector<DialogueLine>& lines)
     : m_context(context)
-    , m_heading(std::move(heading))
+    , m_heading(heading)
     , m_lines(lines)
 {
     if (m_lines.empty())
@@ -60,31 +54,34 @@ void StoryScene::onEnter()
 
 SceneResult StoryScene::update(InputHandler& input)
 {
-    const milliseconds dt = m_timer.tick();
-    m_typer.update(dt);
-    m_blink += dt;
+    const int dtMs = m_timer.tick();
+    m_typer.update(dtMs);
+    m_blinkMs += dtMs;
 
-    for (Command command = input.poll(); command != Command::None; command = input.poll())
+    Command command = input.poll();
+    while (command != Command::None)
     {
         if (command == Command::Cancel)
         {
             return SceneResult::Finished;   // 건너뛰기
         }
-        if (command != Command::Confirm && command != Command::Drop)
+        if (command == Command::Confirm || command == Command::Drop)
         {
-            continue;
+            if (!m_typer.isFinished())
+            {
+                m_typer.finish();   // 글자가 나오는 중이면 먼저 한 번에 다 보여준다
+            }
+            else
+            {
+                m_context.sound.play(Sfx::Dialog);
+                if (m_index + 1 >= static_cast<int>(m_lines.size()))
+                {
+                    return SceneResult::Finished;
+                }
+                showLine(m_index + 1);
+            }
         }
-        if (!m_typer.isFinished())
-        {
-            m_typer.finish();   // 글자가 나오는 중이면 먼저 한 번에 다 보여준다
-            continue;
-        }
-        m_context.sound.play(Sfx::Dialog);
-        if (m_index + 1 >= m_lines.size())
-        {
-            return SceneResult::Finished;
-        }
-        showLine(m_index + 1);
+        command = input.poll();
     }
     return SceneResult::Ongoing;
 }
@@ -93,16 +90,10 @@ void StoryScene::render(Renderer& renderer) const
 {
     drawCentered(renderer, 2, m_heading, Color::White);
 
-    // 그림은 줄마다 길이가 달라서, 가장 긴 줄 기준으로 한 덩어리째 가운데에 놓는다
-    int artWidth = 0;
-    for (std::string_view line : kTruck)
+    const int artX = (kScreenWidth - kTruckWidth) / 2;
+    for (int i = 0; i < kTruckLines; ++i)
     {
-        artWidth = std::max(artWidth, text::displayWidth(line));
-    }
-    const int artX = (kScreenWidth - artWidth) / 2;
-    for (std::size_t i = 0; i < kTruck.size(); ++i)
-    {
-        renderer.drawText(Point{artX, kTruckTop + static_cast<int>(i)}, kTruck[i], Color::DarkGray);
+        renderer.drawText(Point{artX, kTruckTop + i}, kTruck[i], Color::DarkGray);
     }
 
     const DialogueLine& line = m_lines[m_index];
@@ -112,15 +103,15 @@ void StoryScene::render(Renderer& renderer) const
     const bool isNarration = line.speaker == Speaker::Narration;
     if (!isNarration)
     {
-        renderer.drawText(kNamePos, script::speakerName(line.speaker), script::speakerColor(line.speaker));
+        renderer.drawText(kNamePos, Script::speakerName(line.speaker), Script::speakerColor(line.speaker));
     }
     renderer.drawText(kTextPos, m_typer.visibleText(), isNarration ? Color::Gray : Color::White);
 
     const std::string page = std::to_string(m_index + 1) + " / " + std::to_string(m_lines.size());
-    renderer.drawText(Point{kBoxPos.x + kBoxWidth - 4 - text::displayWidth(page), kNamePos.y}, page, Color::DarkGray);
+    renderer.drawText(Point{kBoxPos.x + kBoxWidth - 4 - TextUtil::displayWidth(page), kNamePos.y}, page, Color::DarkGray);
 
     // 글자가 다 나오면 ▼가 깜빡인다
-    if (m_typer.isFinished() && (m_blink / kBlinkHalf) % 2 == 0)
+    if (m_typer.isFinished() && (m_blinkMs / kBlinkHalfMs) % 2 == 0)
     {
         renderer.drawText(kCursorPos, "▼", Color::White);
     }
@@ -128,9 +119,9 @@ void StoryScene::render(Renderer& renderer) const
     drawCentered(renderer, 23, "Enter 다음    Esc 건너뛰기", Color::DarkGray);
 }
 
-void StoryScene::showLine(std::size_t index)
+void StoryScene::showLine(int index)
 {
     m_index = index;
     m_typer.start(m_lines[index].text);
-    m_blink = milliseconds{0};
+    m_blinkMs = 0;
 }

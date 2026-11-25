@@ -1,7 +1,6 @@
 ﻿#pragma once
 #include <array>
 #include <string>
-#include <string_view>
 
 // 효과음 종류. 파일 이름은 SoundManager.cpp의 표에 있다 (기획안 효과음 목록).
 enum class Sfx
@@ -38,7 +37,7 @@ public:
 private:
     static constexpr std::size_t kCount = static_cast<std::size_t>(Sfx::Count);
 
-    static std::string_view fileName(Sfx sfx);
+    static const char* fileName(Sfx sfx);
     std::string pathOf(Sfx sfx) const;
 
     std::string m_folder;

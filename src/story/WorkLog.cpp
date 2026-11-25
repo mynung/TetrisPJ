@@ -17,13 +17,17 @@ const DayRecord& WorkLog::day(int day) const
     {
         throw std::out_of_range("WorkLog::day: 없는 근무일");
     }
-    return m_days[static_cast<std::size_t>(day - 1)];
+    return m_days[day - 1];
 }
 
 DayRecord& WorkLog::at(int day)
 {
-    // const 버전을 재사용해 범위 검사를 한곳에만 둔다
-    return const_cast<DayRecord&>(static_cast<const WorkLog&>(*this).day(day));
+    // day()와 같은 검사. day()는 const 함수라 바꿀 수 있는 참조를 돌려줄 수 없어서 따로 둔다
+    if (day < 1 || day > dayCount())
+    {
+        throw std::out_of_range("WorkLog::at: 없는 근무일");
+    }
+    return m_days[day - 1];
 }
 
 bool WorkLog::isUnlocked(int day) const

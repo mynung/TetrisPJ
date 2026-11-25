@@ -1,6 +1,5 @@
 ﻿#pragma once
 #include <string>
-#include <string_view>   // C++17 std::string_view (설명은 아래 drawText 주석)
 
 #include "../common/GameTypes.h"   // Color, Point: 팀 공통 타입
 
@@ -30,10 +29,9 @@ public:
     virtual void clear() = 0;
 
     // pos부터 오른쪽으로 text 한 줄을 쓴다. 화면 밖으로 나가는 글자와 줄바꿈 같은 제어 문자는 버린다.
-    // text는 std::string_view(C++17, 수업 외 문법): 문자열을 복사하지 않고 '보기만' 하는 타입이라
-    // 문자열 리터럴("..."), std::string, string_view를 모두 그대로 받을 수 있다(C의 TitleScene은 string_view로 넘긴다).
+    // text는 const std::string&로 받는다: 문자열 리터럴("...")도 std::string도 그대로 넘길 수 있다.
     // 원래 문자열이 사라진 뒤에는 쓸 수 없으므로, 오래 저장할 때는 std::string으로 복사한다(ScreenBuffer가 그렇게 한다).
-    virtual void drawText(Point pos, std::string_view text, Color color) = 0;
+    virtual void drawText(Point pos, const std::string& text, Color color) = 0;
 
     // 지금까지 그린 내용을 실제 화면에 반영한다. Game이 매 프레임 render 다음에 한 번 부른다.
     virtual void present() = 0;
@@ -50,5 +48,5 @@ public:
     // 격자 좌표 cell(열, 행) 칸에 glyph(■ 같은 2열 글자)를 그린다.
     // origin = 격자 (0, 0) 칸의 화면 위치. 칸 하나는 화면 kCellWidth열을 차지한다.
     // 격자 왼쪽·위쪽 밖(음수 좌표) 칸은 그리지 않는다. (막 나와서 일부가 게임판 위에 걸친 박스 등)
-    void drawCell(Point origin, Point cell, std::string_view glyph, Color color);
+    void drawCell(Point origin, Point cell, const std::string& glyph, Color color);
 };

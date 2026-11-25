@@ -37,7 +37,7 @@ void Renderer::drawFrame(Point pos, int width, int height, Color color)
     drawText(Point{pos.x, pos.y + height - 1}, "┗" + line + "┛", color);
 }
 
-void Renderer::drawCell(Point origin, Point cell, std::string_view glyph, Color color)
+void Renderer::drawCell(Point origin, Point cell, const std::string& glyph, Color color)
 {
     if (cell.x < 0 || cell.y < 0)
     {

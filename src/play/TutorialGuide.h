@@ -1,6 +1,4 @@
 ﻿#pragma once
-#include <chrono>
-#include <optional>
 #include <string>
 
 // 플레이어가 한 행동 (튜토리얼 진행 판정용)
@@ -18,20 +16,20 @@ enum class TutorialAction
 class TutorialGuide
 {
 public:
-    static constexpr std::chrono::milliseconds kLastTipTime{5000};   // 마지막 팁은 5초 뒤 사라짐
+    static const int kLastTipTimeMs = 5000;   // 마지막 팁은 5초 뒤 사라짐
 
     // enabled가 false면 아무 팁도 보여주지 않는다. targetLines는 마지막 팁("N단까지 가 보자")에 쓴다
     TutorialGuide(bool enabled, int targetLines);
 
     void onAction(TutorialAction action);
-    void update(std::chrono::milliseconds dt);
+    void update(int dtMs);
 
-    // 지금 보여줄 팁. 없으면 nullopt
-    std::optional<std::string> currentTip() const;
+    // 지금 보여줄 팁. 보여줄 팁이 없으면 빈 문자열
+    std::string currentTip() const;
 
 private:
     bool m_isEnabled;
     int m_targetLines;
     int m_step = 0;
-    std::chrono::milliseconds m_lastTipShown{0};
+    int m_lastTipShownMs = 0;
 };

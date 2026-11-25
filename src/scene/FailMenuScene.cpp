@@ -1,24 +1,20 @@
 ﻿#include "FailMenuScene.h"
 
-#include <array>
 #include <string>
-#include <string_view>
 
 #include "../input/InputHandler.h"
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-namespace
-{
-    constexpr Point kFrame{20, 8};
-    constexpr int kWidth = 40;
-    constexpr int kHeight = 9;
-    constexpr std::array<std::string_view, 2> kOptions{"다시 하기", "근무일 선택"};
+static const Point kFrame = {20, 8};
+static const int kWidth = 40;
+static const int kHeight = 9;
+static const char* const kOptions[] = {"다시 하기", "근무일 선택"};
+static const int kOptionCount = 2;
 
-    void drawCentered(Renderer& renderer, int y, std::string_view s, Color color)
-    {
-        renderer.drawText(Point{text::centerX(s, kFrame.x, kWidth), y}, s, color);
-    }
+static void drawCentered(Renderer& renderer, int y, const std::string& s, Color color)
+{
+    renderer.drawText(Point{TextUtil::centerX(s, kFrame.x, kWidth), y}, s, color);
 }
 
 FailMenuScene::FailMenuScene(GameContext& context, int day)
@@ -59,13 +55,12 @@ void FailMenuScene::render(Renderer& renderer) const
 
     renderer.drawFrame(kFrame, kWidth, kHeight, Color::Red);
     drawCentered(renderer, kFrame.y + 2, m_context.stage(m_day).title(), Color::White);
-    drawCentered(renderer, kFrame.y + 3, "오늘 기록 " + text::formatNumber(rec.score) + "점 · 재작업 " + std::to_string(rec.retries()) + "회", Color::Gray);
+    drawCentered(renderer, kFrame.y + 3, "오늘 기록 " + TextUtil::formatNumber(rec.score) + "점 · 재작업 " + std::to_string(rec.retries()) + "회", Color::Gray);
 
     std::string line;
-    for (std::size_t i = 0; i < kOptions.size(); ++i)
+    for (int i = 0; i < kOptionCount; ++i)
     {
-        const bool selected = static_cast<int>(i) == m_cursor;
-        line += (selected ? "> " : "  ") + std::string(kOptions[i]) + "   ";
+        line += std::string(i == m_cursor ? "> " : "  ") + kOptions[i] + "   ";
     }
     drawCentered(renderer, kFrame.y + 5, line, Color::Yellow);
     drawCentered(renderer, kFrame.y + kHeight + 1, "←→ 선택    Enter 확인", Color::DarkGray);

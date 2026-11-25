@@ -1,7 +1,4 @@
 ﻿#pragma once
-#include <array>
-#include <chrono>
-
 #include "Scene.h"
 #include "../GameContext.h"
 #include "../box/Shape.h"
@@ -21,6 +18,9 @@ public:
     void render(Renderer& renderer) const override;
 
 private:
+    static const int kDecorationCount = 4;
+
+    // 아래쪽 장식 박스 하나 (모양 + 회전)
     struct Decoration
     {
         ShapeType shape = ShapeType::I;
@@ -31,8 +31,8 @@ private:
 
     GameContext& m_context;
     FrameTimer m_timer;
-    std::chrono::milliseconds m_elapsed{0};      // 장면에 들어온 뒤 지난 시간 (로고 등장)
-    std::chrono::milliseconds m_sinceShuffle{0};
-    int m_menuIndex = 0;                          // 0: 게임 시작, 1: 종료
-    std::array<Decoration, 4> m_decorations{};    // 아래쪽 장식 박스 4개 (0.6초마다 무작위로 바뀜)
+    int m_elapsedMs = 0;         // 장면에 들어온 뒤 지난 시간 (로고 등장)
+    int m_sinceShuffleMs = 0;
+    int m_menuIndex = 0;         // 0: 게임 시작, 1: 종료
+    Decoration m_decorations[kDecorationCount];   // 0.6초마다 무작위로 바뀜
 };

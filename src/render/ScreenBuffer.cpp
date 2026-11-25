@@ -97,7 +97,7 @@ bool ScreenBuffer::isUtf8Build()
     return sizeof("가") == 4;
 }
 
-std::size_t ScreenBuffer::glyphBytes(std::string_view text, std::size_t index)
+std::size_t ScreenBuffer::glyphBytes(const std::string& text, std::size_t index)
 {
     if (index >= text.length())
     {
@@ -139,7 +139,7 @@ std::size_t ScreenBuffer::glyphBytes(std::string_view text, std::size_t index)
     return bytes;
 }
 
-int ScreenBuffer::glyphWidth(std::string_view text, std::size_t index)
+int ScreenBuffer::glyphWidth(const std::string& text, std::size_t index)
 {
     if (index >= text.length())
     {
@@ -153,7 +153,7 @@ int ScreenBuffer::glyphWidth(std::string_view text, std::size_t index)
     return 2;
 }
 
-void ScreenBuffer::putText(Point pos, std::string_view text, Color color)
+void ScreenBuffer::putText(Point pos, const std::string& text, Color color)
 {
     if (pos.y < 0 || pos.y >= m_height)
     {
@@ -184,8 +184,8 @@ void ScreenBuffer::putText(Point pos, std::string_view text, Color color)
         const bool touchesCorner = (pos.y == m_height - 1) && (x + glyphColumns == m_width);
         if (insideLeft && insideRight && !touchesCorner)
         {
-            // 글자 하나를 잘라 std::string으로 복사해 저장한다 (string_view는 원래 문자열이 사라지면 못 쓰므로)
-            putGlyph(Point{x, pos.y}, std::string(text.substr(index, bytes)), glyphColumns, color);
+            // 글자 하나를 잘라 칸에 저장한다
+            putGlyph(Point{x, pos.y}, text.substr(index, bytes), glyphColumns, color);
         }
 
         x += glyphColumns;

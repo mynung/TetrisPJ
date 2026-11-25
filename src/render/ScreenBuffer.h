@@ -1,7 +1,6 @@
 ﻿#pragma once
 #include <cstddef>
 #include <string>
-#include <string_view>   // C++17: 문자열을 복사하지 않고 보기만 하는 타입 (Renderer.h 주석 참고)
 #include <vector>        // [12주] std::vector
 
 #include "../common/GameTypes.h"   // Color, Point
@@ -43,7 +42,7 @@ public:
     int getHeight() const;
 
     void clear();                                                     // 모든 칸을 빈칸으로
-    void putText(Point pos, std::string_view text, Color color);      // pos부터 한 줄 쓰기 (규칙은 .cpp 참고)
+    void putText(Point pos, const std::string& text, Color color);      // pos부터 한 줄 쓰기 (규칙은 .cpp 참고)
     const ScreenCell& at(Point pos) const;                            // 화면 밖 좌표면 std::out_of_range
     bool isWideAt(Point pos) const;                                   // pos가 2열 글자의 왼쪽 칸인가
 
@@ -52,10 +51,10 @@ public:
     static bool isUtf8Build();
 
     // text[index]에서 시작하는 글자 하나가 몇 바이트인가 (UTF-8: 1~4, CP949: 1~2). index가 끝이면 0
-    static std::size_t glyphBytes(std::string_view text, std::size_t index);
+    static std::size_t glyphBytes(const std::string& text, std::size_t index);
 
     // 그 글자가 화면에서 몇 열을 차지하는가 (1 또는 2). index가 끝이면 0
-    static int glyphWidth(std::string_view text, std::size_t index);
+    static int glyphWidth(const std::string& text, std::size_t index);
 
 private:
     std::size_t indexOf(Point pos) const;   // (x, y) → m_cells 번호. 범위 검사는 부르는 쪽이 한다

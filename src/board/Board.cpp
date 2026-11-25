@@ -1,6 +1,5 @@
 ﻿#include "Board.h"
 
-#include <algorithm>
 #include <stdexcept>
 
 void Board::reset()
@@ -17,7 +16,7 @@ const Cell& Board::at(Point pos) const
     {
         throw std::out_of_range("Board::at: 게임판 밖 좌표");
     }
-    return m_rows[static_cast<std::size_t>(pos.y)][static_cast<std::size_t>(pos.x)];
+    return m_rows[pos.y][pos.x];
 }
 
 bool Board::isFree(Point pos) const
@@ -35,7 +34,14 @@ bool Board::isFree(Point pos) const
 
 bool Board::canPlace(const std::vector<Point>& cells) const
 {
-    return std::all_of(cells.begin(), cells.end(), [this](Point p) { return isFree(p); });
+    for (const Point& p : cells)
+    {
+        if (!isFree(p))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool Board::lock(const std::vector<Point>& cells, Cell cell)
@@ -44,15 +50,17 @@ bool Board::lock(const std::vector<Point>& cells, Cell cell)
     {
         throw std::invalid_argument("Board::lock: 들어갈 수 없는 자리에 고정하려 함");
     }
-    const bool sticksOut = std::any_of(cells.begin(), cells.end(), [](Point p) { return p.y < 0; });
-    if (sticksOut)
+    for (const Point& p : cells)
     {
-        return false;   // 적재 실패: 짐칸 천장 위까지 쌓임
+        if (p.y < 0)
+        {
+            return false;   // 적재 실패: 짐칸 천장 위까지 쌓임
+        }
     }
 
     for (Point p : cells)
     {
-        m_rows[static_cast<std::size_t>(p.y)][static_cast<std::size_t>(p.x)] = cell;
+        m_rows[p.y][p.x] = cell;
     }
     return true;
 }
@@ -62,9 +70,7 @@ std::vector<int> Board::findFullRows() const
     std::vector<int> full;
     for (int y = 0; y < kHeight; ++y)
     {
-        const Row& row = m_rows[static_cast<std::size_t>(y)];
-        const bool isFull = std::none_of(row.begin(), row.end(), [](const Cell& c) { return c.isEmpty(); });
-        if (isFull)
+        if (isRowFull(y))
         {
             full.push_back(y);
         }
@@ -74,7 +80,7 @@ std::vector<int> Board::findFullRows() const
 
 std::vector<Board::Row> Board::clearRows(const std::vector<int>& rows)
 {
-    std::array<bool, kHeight> remove{};
+    bool remove[kHeight] = {};   // 지울 줄이면 true
     std::vector<Row> removed;
     for (int y : rows)
     {
@@ -82,10 +88,10 @@ std::vector<Board::Row> Board::clearRows(const std::vector<int>& rows)
         {
             throw std::out_of_range("Board::clearRows: 없는 줄 번호");
         }
-        if (!remove[static_cast<std::size_t>(y)])
+        if (!remove[y])
         {
-            remove[static_cast<std::size_t>(y)] = true;
-            removed.push_back(m_rows[static_cast<std::size_t>(y)]);
+            remove[y] = true;
+            removed.push_back(m_rows[y]);
         }
     }
 
@@ -94,15 +100,15 @@ std::vector<Board::Row> Board::clearRows(const std::vector<int>& rows)
     int write = kHeight - 1;
     for (int read = kHeight - 1; read >= 0; --read)
     {
-        if (!remove[static_cast<std::size_t>(read)])
+        if (!remove[read])
         {
-            m_rows[static_cast<std::size_t>(write)] = m_rows[static_cast<std::size_t>(read)];
+            m_rows[write] = m_rows[read];
             --write;
         }
     }
     for (; write >= 0; --write)
     {
-        m_rows[static_cast<std::size_t>(write)].fill(Cell{});
+        m_rows[write].fill(Cell{});
     }
     return removed;
 }
@@ -111,13 +117,27 @@ int Board::topFilledRow() const
 {
     for (int y = 0; y < kHeight; ++y)
     {
-        const Row& row = m_rows[static_cast<std::size_t>(y)];
-        if (std::any_of(row.begin(), row.end(), [](const Cell& c) { return !c.isEmpty(); }))
+        for (const Cell& cell : m_rows[y])
         {
-            return y;
+            if (!cell.isEmpty())
+            {
+                return y;
+            }
         }
     }
     return kHeight;
+}
+
+bool Board::isRowFull(int y) const
+{
+    for (const Cell& cell : m_rows[y])
+    {
+        if (cell.isEmpty())
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool Board::isInside(Point pos)

@@ -7,6 +7,6 @@ class NormalBox : public Box
 public:
     explicit NormalBox(ShapeType shape);
 
-    std::string_view kindName() const override;
+    std::string kindName() const override;
     Cell cell() const override;
 };

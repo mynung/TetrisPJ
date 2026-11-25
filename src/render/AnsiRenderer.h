@@ -27,7 +27,7 @@ public:
     AnsiRenderer& operator=(const AnsiRenderer& other) = delete;
 
     void clear() override;
-    void drawText(Point pos, std::string_view text, Color color) override;
+    void drawText(Point pos, const std::string& text, Color color) override;
     void present() override;
 
 private:

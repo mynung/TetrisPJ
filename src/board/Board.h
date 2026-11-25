@@ -49,6 +49,7 @@ public:
     int topFilledRow() const;
 
 private:
+    bool isRowFull(int y) const;      // y번 줄이 꽉 찼나
     static bool isInside(Point pos);
 
     std::array<Row, kHeight> m_rows{};

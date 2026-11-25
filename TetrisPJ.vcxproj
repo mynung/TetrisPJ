@@ -157,6 +157,7 @@
     <ClCompile Include="src\box\FrozenBox.cpp" />
     <ClCompile Include="src\box\NormalBox.cpp" />
     <ClCompile Include="src\box\Shape.cpp" />
+    <ClCompile Include="src\common\Clock.cpp" />
     <ClCompile Include="src\gimmick\ConveyorRushGimmick.cpp" />
     <ClCompile Include="src\gimmick\SupervisorGimmick.cpp" />
     <ClCompile Include="src\input\InputHandler.cpp" />
@@ -178,6 +179,7 @@
     <ClCompile Include="src\scene\StoryScene.cpp" />
     <ClCompile Include="src\scene\TitleScene.cpp" />
     <ClCompile Include="src\sound\SoundManager.cpp" />
+    <ClCompile Include="src\stage\ClearCondition.cpp" />
     <ClCompile Include="src\stage\LineCountCondition.cpp" />
     <ClCompile Include="src\stage\Stage.cpp" />
     <ClCompile Include="src\stage\TimeLimitCondition.cpp" />
@@ -195,6 +197,7 @@
     <ClInclude Include="src\box\FrozenBox.h" />
     <ClInclude Include="src\box\NormalBox.h" />
     <ClInclude Include="src\box\Shape.h" />
+    <ClInclude Include="src\common\Clock.h" />
     <ClInclude Include="src\common\FrameTimer.h" />
     <ClInclude Include="src\common\GameTypes.h" />
     <ClInclude Include="src\gimmick\ConveyorRushGimmick.h" />
