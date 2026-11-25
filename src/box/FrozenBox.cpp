@@ -5,7 +5,7 @@ FrozenBox::FrozenBox(ShapeType shape)
 {
 }
 
-std::string_view FrozenBox::kindName() const
+std::string FrozenBox::kindName() const
 {
     return "냉동";
 }

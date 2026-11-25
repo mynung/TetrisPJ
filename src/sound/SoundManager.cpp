@@ -37,7 +37,7 @@ void SoundManager::play(Sfx sfx) const
 #endif
 }
 
-std::string_view SoundManager::fileName(Sfx sfx)
+const char* SoundManager::fileName(Sfx sfx)
 {
     switch (sfx)
     {
@@ -73,5 +73,5 @@ std::string_view SoundManager::fileName(Sfx sfx)
 
 std::string SoundManager::pathOf(Sfx sfx) const
 {
-    return m_folder + std::string(fileName(sfx));
+    return m_folder + fileName(sfx);
 }

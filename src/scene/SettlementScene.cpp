@@ -1,43 +1,39 @@
 ﻿#include "SettlementScene.h"
 
 #include <string>
-#include <string_view>
 
 #include "../input/InputHandler.h"
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-namespace
+static const int kRowIntervalMs = 300;   // 한 줄씩 0.3초 간격
+static const int kScreenWidth = 80;
+static const int kTableX = 6;
+static const int kHeaderY = 4;
+static const int kFirstRowY = 6;
+
+// 열 폭 (화면 열 수)
+static const int kNameWidth = 20;
+static const int kResultWidth = 6;
+static const int kLinesWidth = 6;
+static const int kScoreWidth = 9;
+static const int kBreaksWidth = 6;
+static const int kRetriesWidth = 7;
+static const int kWageWidth = 13;
+
+static std::string tableRow(const std::string& name, const std::string& result, const std::string& lines,
+                            const std::string& score, const std::string& breaks, const std::string& retries,
+                            const std::string& wage)
 {
-    using std::chrono::milliseconds;
+    return TextUtil::padRight(name, kNameWidth) + TextUtil::padRight(result, kResultWidth)
+        + TextUtil::padLeft(lines, kLinesWidth) + TextUtil::padLeft(score, kScoreWidth)
+        + TextUtil::padLeft(breaks, kBreaksWidth) + TextUtil::padLeft(retries, kRetriesWidth)
+        + TextUtil::padLeft(wage, kWageWidth);
+}
 
-    constexpr milliseconds kRowInterval{300};   // 한 줄씩 0.3초 간격
-    constexpr int kScreenWidth = 80;
-    constexpr int kTableX = 6;
-    constexpr int kHeaderY = 4;
-    constexpr int kFirstRowY = 6;
-
-    // 열 폭 (화면 열 수)
-    constexpr int kNameWidth = 20;
-    constexpr int kResultWidth = 6;
-    constexpr int kLinesWidth = 6;
-    constexpr int kScoreWidth = 9;
-    constexpr int kBreaksWidth = 6;
-    constexpr int kRetriesWidth = 7;
-    constexpr int kWageWidth = 13;
-
-    std::string tableRow(std::string_view name, std::string_view result, const std::string& lines, const std::string& score,
-                         const std::string& breaks, const std::string& retries, const std::string& wage)
-    {
-        return text::padRight(name, kNameWidth) + text::padRight(result, kResultWidth) + text::padLeft(lines, kLinesWidth)
-            + text::padLeft(score, kScoreWidth) + text::padLeft(breaks, kBreaksWidth) + text::padLeft(retries, kRetriesWidth)
-            + text::padLeft(wage, kWageWidth);
-    }
-
-    void drawCentered(Renderer& renderer, int y, std::string_view s, Color color)
-    {
-        renderer.drawText(Point{text::centerX(s, 0, kScreenWidth), y}, s, color);
-    }
+static void drawCentered(Renderer& renderer, int y, const std::string& text, Color color)
+{
+    renderer.drawText(Point{TextUtil::centerX(text, 0, kScreenWidth), y}, text, color);
 }
 
 SettlementScene::SettlementScene(GameContext& context)
@@ -55,39 +51,46 @@ SettlementScene::SettlementScene(GameContext& context)
 void SettlementScene::onEnter()
 {
     m_timer.reset();
-    m_elapsed = milliseconds{0};
+    m_elapsedMs = 0;
 }
 
 SceneResult SettlementScene::update(InputHandler& input)
 {
-    m_elapsed += m_timer.tick();
+    m_elapsedMs += m_timer.tick();
 
-    for (Command command = input.poll(); command != Command::None; command = input.poll())
+    Command command = input.poll();
+    while (command != Command::None)
     {
-        if (command != Command::Confirm)
+        if (command == Command::Confirm)
         {
-            continue;
+            m_context.sound.play(Sfx::Select);
+            if (revealedRows() < totalRows())
+            {
+                m_isShowingAll = true;   // 아직 다 안 나왔으면 먼저 다 보여준다
+            }
+            else
+            {
+                return SceneResult::Finished;
+            }
         }
-        m_context.sound.play(Sfx::Select);
-        if (revealedRows() < m_days.size() + 1)
-        {
-            m_showAll = true;   // 아직 다 안 나왔으면 먼저 다 보여준다
-            continue;
-        }
-        return SceneResult::Finished;
+        command = input.poll();
     }
     return SceneResult::Ongoing;
 }
 
-std::size_t SettlementScene::revealedRows() const
+int SettlementScene::totalRows() const
 {
-    const std::size_t total = m_days.size() + 1;   // 근무일 줄들 + 합계 줄
-    if (m_showAll)
+    return static_cast<int>(m_days.size()) + 1;   // 근무일 줄들 + 합계 줄
+}
+
+int SettlementScene::revealedRows() const
+{
+    if (m_isShowingAll)
     {
-        return total;
+        return totalRows();
     }
-    const auto byTime = static_cast<std::size_t>(m_elapsed / kRowInterval);
-    return byTime < total ? byTime : total;
+    const int byTime = m_elapsedMs / kRowIntervalMs;
+    return byTime < totalRows() ? byTime : totalRows();
 }
 
 void SettlementScene::render(Renderer& renderer) const
@@ -97,10 +100,10 @@ void SettlementScene::render(Renderer& renderer) const
     drawCentered(renderer, 2, "======================== 일당 정산서 ========================", Color::Yellow);
     renderer.drawText(Point{kTableX, kHeaderY}, tableRow("근무일", "결과", "출고", "점수", "파손", "재작업", "일당"), Color::Gray);
 
-    const std::size_t shown = revealedRows();
+    const int shown = revealedRows();
     long long totalWage = 0;
     int y = kFirstRowY;
-    for (std::size_t i = 0; i < m_days.size(); ++i)
+    for (int i = 0; i < static_cast<int>(m_days.size()); ++i)
     {
         const int day = m_days[i];
         const DayRecord& rec = log.day(day);
@@ -110,26 +113,26 @@ void SettlementScene::render(Renderer& renderer) const
         if (i < shown)
         {
             const std::string name = std::to_string(day) + "일차 " + stage.name();
-            renderer.drawText(Point{kTableX, y},
-                              tableRow(name, rec.cleared ? "완료" : "실패", std::to_string(rec.lines), text::formatNumber(rec.score),
-                                       std::to_string(rec.breaks), std::to_string(rec.retries()), text::formatNumber(wage) + "원"),
-                              rec.cleared ? Color::White : Color::Red);
+            const std::string row = tableRow(name, rec.cleared ? "완료" : "실패", std::to_string(rec.lines),
+                                             TextUtil::formatNumber(rec.score), std::to_string(rec.breaks),
+                                             std::to_string(rec.retries()), TextUtil::formatNumber(wage) + "원");
+            renderer.drawText(Point{kTableX, y}, row, rec.cleared ? Color::White : Color::Red);
         }
         ++y;
     }
     if (m_days.empty())
     {
-        renderer.drawText(Point{kTableX, y++}, "근무 기록이 없습니다.", Color::DarkGray);
+        renderer.drawText(Point{kTableX, y}, "근무 기록이 없습니다.", Color::DarkGray);
+        ++y;
     }
 
-    if (shown >= m_days.size() + 1)
+    if (shown >= totalRows())
     {
         renderer.drawText(Point{kTableX, y}, std::string(68, '-'), Color::DarkGray);
-        renderer.drawText(Point{kTableX, y + 1},
-                          tableRow("합계", "", std::to_string(log.totalLines()), text::formatNumber(log.totalScore()),
-                                   std::to_string(log.totalBreaks()), std::to_string(log.totalRetries()),
-                                   text::formatNumber(totalWage) + "원"),
-                          Color::Yellow);
+        const std::string total = tableRow("합계", "", std::to_string(log.totalLines()), TextUtil::formatNumber(log.totalScore()),
+                                           std::to_string(log.totalBreaks()), std::to_string(log.totalRetries()),
+                                           TextUtil::formatNumber(totalWage) + "원");
+        renderer.drawText(Point{kTableX, y + 1}, total, Color::Yellow);
         drawCentered(renderer, 21, "Enter 계속", Color::Gray);
     }
 }

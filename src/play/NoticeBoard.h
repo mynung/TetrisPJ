@@ -1,7 +1,6 @@
 ﻿#pragma once
-#include <chrono>
-#include <deque>
 #include <string>
+#include <vector>
 
 #include "../common/GameTypes.h"
 
@@ -10,7 +9,7 @@ struct Notice
 {
     std::string text;
     Color color = Color::Gray;
-    std::chrono::milliseconds timeLeft{0};
+    int timeLeftMs = 0;
 };
 
 // HUD 알림 영역. 최근 알림 몇 개만 정해진 시간 동안 보여준다.
@@ -18,15 +17,15 @@ struct Notice
 class NoticeBoard
 {
 public:
-    static constexpr std::chrono::milliseconds kLifetime{2000};   // 각 알림 2초 유지
-    static constexpr std::size_t kMaxShown = 2;                     // 최근 2개
+    static const int kLifetimeMs = 2000;   // 각 알림 2초 유지
+    static const int kMaxShown = 2;        // 최근 2개
 
-    void post(std::string text, Color color);
-    void update(std::chrono::milliseconds dt);   // 시간이 다 된 알림을 지운다
+    void post(const std::string& text, Color color);
+    void update(int dtMs);   // 시간이 다 된 알림을 지운다
     void clear();
 
-    const std::deque<Notice>& notices() const { return m_notices; }   // 오래된 것부터
+    const std::vector<Notice>& notices() const { return m_notices; }   // 오래된 것부터
 
 private:
-    std::deque<Notice> m_notices;
+    std::vector<Notice> m_notices;
 };

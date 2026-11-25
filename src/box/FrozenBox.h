@@ -9,6 +9,6 @@ class FrozenBox : public Box
 public:
     explicit FrozenBox(ShapeType shape);
 
-    std::string_view kindName() const override;
+    std::string kindName() const override;
     Cell cell() const override;
 };

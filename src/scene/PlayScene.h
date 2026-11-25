@@ -1,5 +1,4 @@
 ﻿#pragma once
-#include <chrono>
 #include <memory>
 #include <string>
 #include <vector>
@@ -21,9 +20,9 @@
 //   충돌·줄 삭제 → Board,  박스 종류별 규칙 → Box,  점수 → ScoreKeeper,
 //   목표 → Stage의 ClearCondition,  방해 요소 → Gimmick,  알림 → NoticeBoard,  팁 → TutorialGuide
 //
-// GimmickHost를 private으로 상속한 이유: 기믹에게만 좁은 창구(알림·소리·낙하 간격)를 열어 주고,
-// 바깥(Game 등)에서는 PlayScene을 GimmickHost로 쓸 수 없게 하려고.
-class PlayScene : public Scene, private GimmickHost
+// Scene과 GimmickHost를 둘 다 상속한다 (다중 상속).
+// Scene으로서는 Game이 돌리고, GimmickHost로서는 기믹에게 알림·소리·낙하 간격 창구를 열어 준다.
+class PlayScene : public Scene, public GimmickHost
 {
 public:
     // day: 1부터. 없는 날짜면 std::out_of_range
@@ -32,6 +31,12 @@ public:
     void onEnter() override;
     SceneResult update(InputHandler& input) override;
     void render(Renderer& renderer) const override;
+
+    // ---- GimmickHost: 기믹이 쓰는 창구 ----
+    void notify(const std::string& text, Color color) override;
+    void playSound(Sfx sfx) override;
+    int dropIntervalMs() const override;
+    void setDropIntervalMs(int intervalMs) override;
 
 private:
     // 지금 무엇을 하고 있는가. 연출 중에는 입력을 받지 않고 게임 시간도 흐르지 않는다.
@@ -46,19 +51,12 @@ private:
         Result           // 결과 창, Enter를 기다림
     };
 
-    // ---- GimmickHost: 기믹이 쓰는 창구 ----
-    void notify(const std::string& text, Color color) override;
-    void playSound(Sfx sfx) override;
-    std::chrono::milliseconds dropInterval() const override;
-    void setDropInterval(std::chrono::milliseconds interval) override;
-    std::mt19937& random() override;
-
     // ---- 진행 ----
-    SceneResult updatePlaying(InputHandler& input, std::chrono::milliseconds dt);
+    SceneResult updatePlaying(InputHandler& input, int dtMs);
     SceneResult updatePaused(InputHandler& input);
     SceneResult updateMenu(InputHandler& input);
     SceneResult updateResult(InputHandler& input);
-    void advanceEffect(std::chrono::milliseconds dt);
+    void advanceEffect(int dtMs);
 
     void handleCommand(Command command);
     bool tryShift(Point delta);   // 막히면 움직이지 않고 false (원본: 이동 → strike_check → 되돌리기)
@@ -72,7 +70,7 @@ private:
     void spawnNext();
     void checkConditions();
     void startClear();
-    void startFail(std::string reason);
+    void startFail(const std::string& reason);
     void warnTimeLeft();       // 남은 시간 10초 이하면 매초 경고음
 
     StageProgress progress() const;
@@ -90,6 +88,7 @@ private:
     void drawNext(Renderer& renderer) const;
     void drawHud(Renderer& renderer) const;
     void drawNotices(Renderer& renderer) const;
+    void drawBoardCentered(Renderer& renderer, int y, const std::string& text, Color color) const;   // 게임판 가운데 정렬
 
     GameContext& m_context;
     const Stage& m_stage;
@@ -106,12 +105,12 @@ private:
     Point m_position;                 // m_current의 4×4 틀 왼쪽 위 (원본 block_x, block_y)
 
     FrameTimer m_timer;
-    std::chrono::milliseconds m_dropInterval;     // 지금 낙하 간격 (컨베이어 가속이 줄인다)
-    std::chrono::milliseconds m_dropTimer{0};     // 마지막 낙하 이후 지난 시간
-    std::chrono::milliseconds m_playTime{0};      // 실제 플레이한 시간 (일시정지·연출 제외)
-    std::chrono::milliseconds m_effectTime{0};    // 지금 연출이 시작된 뒤 지난 시간
+    int m_dropIntervalMs;       // 지금 낙하 간격 (컨베이어 가속이 줄인다)
+    int m_dropTimerMs = 0;      // 마지막 낙하 이후 지난 시간
+    int m_playTimeMs = 0;       // 실제 플레이한 시간 (일시정지·연출 제외)
+    int m_effectTimeMs = 0;     // 지금 연출이 시작된 뒤 지난 시간
     int m_clearedLines = 0;
-    long long m_lastWarnedSecond = -1;
+    int m_lastWarnedSecond = -1;
 
     Phase m_phase = Phase::Playing;
     std::vector<int> m_clearingRows;   // 삭제 연출 중인 줄 번호

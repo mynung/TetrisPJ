@@ -24,8 +24,7 @@ std::vector<Point> Box::cellsAt(Point origin) const
 std::vector<Point> Box::cellsAt(Point origin, int rotation) const
 {
     std::vector<Point> result;
-    result.reserve(4);
-    for (Point offset : shape::cells(m_shape, rotation))
+    for (const Point& offset : ShapeTable::cells(m_shape, rotation))
     {
         result.push_back(origin + offset);
     }

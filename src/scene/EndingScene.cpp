@@ -1,35 +1,31 @@
 ﻿#include "EndingScene.h"
 
 #include <string>
-#include <string_view>
 
 #include "../input/InputHandler.h"
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 #include "../story/Script.h"
 
-namespace
+static const int kScreenWidth = 80;
+
+static void drawCentered(Renderer& renderer, int y, const std::string& s, Color color)
 {
-    constexpr int kScreenWidth = 80;
+    renderer.drawText(Point{TextUtil::centerX(s, 0, kScreenWidth), y}, s, color);
+}
 
-    void drawCentered(Renderer& renderer, int y, std::string_view s, Color color)
+static std::string endingLetter(Ending ending)
+{
+    switch (ending)
     {
-        renderer.drawText(Point{text::centerX(s, 0, kScreenWidth), y}, s, color);
+    case Ending::A:
+        return "엔딩 A";
+    case Ending::B:
+        return "엔딩 B";
+    case Ending::C:
+        return "엔딩 C";
     }
-
-    std::string_view endingLetter(Ending ending)
-    {
-        switch (ending)
-        {
-        case Ending::A:
-            return "엔딩 A";
-        case Ending::B:
-            return "엔딩 B";
-        case Ending::C:
-            return "엔딩 C";
-        }
-        return "엔딩";
-    }
+    return "엔딩";
 }
 
 EndingScene::EndingScene(GameContext& context)
@@ -62,8 +58,8 @@ void EndingScene::render(Renderer& renderer) const
 
     renderer.drawFrame(Point{16, 7}, 48, 9, accent);
     drawCentered(renderer, 9, endingLetter(m_ending), Color::White);
-    drawCentered(renderer, 11, script::endingTitle(m_ending), accent);
-    drawCentered(renderer, 13, "총점 " + text::formatNumber(log.totalScore()) + "  ·  파손 " + std::to_string(log.totalBreaks()) + "회",
+    drawCentered(renderer, 11, Script::endingTitle(m_ending), accent);
+    drawCentered(renderer, 13, "총점 " + TextUtil::formatNumber(log.totalScore()) + "  ·  파손 " + std::to_string(log.totalBreaks()) + "회",
                  Color::Gray);
     drawCentered(renderer, 18, "플레이해 주셔서 감사합니다.", Color::Gray);
     drawCentered(renderer, 21, "Enter 타이틀로", Color::DarkGray);

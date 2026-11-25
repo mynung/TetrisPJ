@@ -2,7 +2,6 @@
 
 #include <stdexcept>
 #include <string>
-#include <thread>
 
 #ifdef _WIN32
 #include "render/ConsoleRenderer.h"
@@ -16,20 +15,24 @@
 #include "scene/SettlementScene.h"
 #include "scene/StoryScene.h"
 #include "scene/TitleScene.h"
+#include "common/Clock.h"
 #include "story/Script.h"
 
-namespace
+// 실행 환경에 맞는 렌더러를 만든다. 구체 렌더러 클래스를 아는 유일한 곳.
+// Windows: Windows 콘솔 API(ConsoleRenderer), macOS·Linux: ANSI 터미널(AnsiRenderer)
+static std::unique_ptr<Renderer> createPlatformRenderer()
 {
-    // 실행 환경에 맞는 렌더러를 만든다. 구체 렌더러 클래스를 아는 유일한 곳.
-    // Windows: Windows 콘솔 API(ConsoleRenderer), macOS·Linux: ANSI 터미널(AnsiRenderer)
-    std::unique_ptr<Renderer> createPlatformRenderer()
-    {
 #ifdef _WIN32
-        return std::make_unique<ConsoleRenderer>();
+    return std::make_unique<ConsoleRenderer>();
 #else
-        return std::make_unique<AnsiRenderer>();
+    return std::make_unique<AnsiRenderer>();
 #endif
-    }
+}
+
+// 대화 장면 정보 하나 (handleResult에서 자주 써서 짧게)
+static GameFlow storyFlow(int day, StoryKind kind)
+{
+    return GameFlow{SceneType::Story, day, kind};
 }
 
 Game::Game()
@@ -55,7 +58,7 @@ void Game::play()
         // update 도중에 장면을 지우면 실행 중인 자기 자신(this)을 삭제하는 셈이 되기 때문.
         handleResult(result);
 
-        std::this_thread::sleep_for(kFrameInterval);   // 원본 Sleep(15). 표준 라이브러리라 Windows 헤더 불필요
+        Clock::sleepMs(kFrameIntervalMs);   // 원본 Sleep(15)
     }
 }
 
@@ -78,7 +81,6 @@ void Game::handleResult(SceneResult result)
     //   근무일 선택의 퇴근하기 → 정산 → 엔딩 대사 → 엔딩 제목 → 타이틀(새 게임)
     const int day = m_currentFlow.day;
     const int lastDay = m_context.dayCount();
-    const auto story = [](int storyDay, StoryKind kind) { return GameFlow{SceneType::Story, storyDay, kind}; };
 
     switch (m_currentFlow.type)
     {
@@ -92,7 +94,7 @@ void Game::handleResult(SceneResult result)
     case SceneType::DaySelect:
         if (result == SceneResult::Finished)
         {
-            changeScene(story(m_context.selectedDay, StoryKind::DayStart));
+            changeScene(storyFlow(m_context.selectedDay, StoryKind::DayStart));
         }
         else if (result == SceneResult::LeaveWork)
         {
@@ -129,11 +131,11 @@ void Game::handleResult(SceneResult result)
     case SceneType::Play:
         if (result == SceneResult::Cleared)
         {
-            changeScene(story(day, StoryKind::DayClear));
+            changeScene(storyFlow(day, StoryKind::DayClear));
         }
         else if (result == SceneResult::Failed)
         {
-            changeScene(story(day, StoryKind::DayFail));
+            changeScene(storyFlow(day, StoryKind::DayFail));
         }
         else if (result == SceneResult::Retry)
         {
@@ -159,7 +161,7 @@ void Game::handleResult(SceneResult result)
     case SceneType::Settlement:
         if (result == SceneResult::Finished)
         {
-            changeScene(story(day, StoryKind::Ending));
+            changeScene(storyFlow(day, StoryKind::Ending));
         }
         break;
 
@@ -210,14 +212,14 @@ std::unique_ptr<Scene> Game::createScene(const GameFlow& flow)
         if (flow.story == StoryKind::Ending)
         {
             const Ending ending = m_context.workLog.ending();
-            return std::make_unique<StoryScene>(m_context, "엔딩 · " + std::string(script::endingTitle(ending)),
-                                                script::forEnding(ending));
+            return std::make_unique<StoryScene>(m_context, "엔딩 · " + Script::endingTitle(ending),
+                                                Script::forEnding(ending));
         }
         {
             const StoryMoment moment = flow.story == StoryKind::DayClear ? StoryMoment::Clear
                                      : flow.story == StoryKind::DayFail  ? StoryMoment::Fail
                                                                          : StoryMoment::Start;
-            return std::make_unique<StoryScene>(m_context, m_context.stage(flow.day).title(), script::forDay(flow.day, moment));
+            return std::make_unique<StoryScene>(m_context, m_context.stage(flow.day).title(), Script::forDay(flow.day, moment));
         }
     }
     throw std::logic_error("Game::createScene: 알 수 없는 SceneType");

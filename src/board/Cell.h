@@ -1,6 +1,4 @@
 ﻿#pragma once
-#include <string_view>
-
 #include "../common/GameTypes.h"
 
 // 게임판 한 칸에 무엇이 쌓여 있는지.
@@ -25,7 +23,8 @@ struct Cell
 
 // 칸 종류 → 화면에 찍을 글자 (모두 화면 2열).
 // 색만으로 구분하지 않도록 종류마다 글자도 다르게 한다 (기획안: 박스는 글자와 색을 둘 다 다르게).
-constexpr std::string_view glyphOf(CellKind kind)
+// 짧은 함수라 헤더에 inline으로 둔다.
+inline const char* glyphOf(CellKind kind)
 {
     switch (kind)
     {
@@ -37,8 +36,7 @@ constexpr std::string_view glyphOf(CellKind kind)
         return "▤";
     case CellKind::Broken:
         return "▒";
-    case CellKind::Empty:
-        break;
+    default:
+        return "  ";
     }
-    return "  ";
 }

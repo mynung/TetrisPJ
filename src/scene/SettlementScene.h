@@ -1,5 +1,4 @@
 ﻿#pragma once
-#include <chrono>
 #include <vector>
 
 #include "Scene.h"
@@ -18,11 +17,12 @@ public:
     void render(Renderer& renderer) const override;
 
 private:
-    std::size_t revealedRows() const;   // 지금까지 나타난 줄 수 (근무일 줄 + 합계 줄)
+    int revealedRows() const;   // 지금까지 나타난 줄 수 (근무일 줄 + 합계 줄)
+    int totalRows() const;
 
     GameContext& m_context;
-    std::vector<int> m_days;            // 정산서에 나올 날 (근무하지 않은 날은 빠진다)
+    std::vector<int> m_days;    // 정산서에 나올 날 (근무하지 않은 날은 빠진다)
     FrameTimer m_timer;
-    std::chrono::milliseconds m_elapsed{0};
-    bool m_showAll = false;             // Enter로 남은 줄을 한 번에 보여줌
+    int m_elapsedMs = 0;
+    bool m_isShowingAll = false;   // Enter로 남은 줄을 한 번에 보여줌
 };

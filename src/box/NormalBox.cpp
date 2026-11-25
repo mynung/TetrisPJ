@@ -5,12 +5,12 @@ NormalBox::NormalBox(ShapeType shape)
 {
 }
 
-std::string_view NormalBox::kindName() const
+std::string NormalBox::kindName() const
 {
     return "일반";
 }
 
 Cell NormalBox::cell() const
 {
-    return Cell{CellKind::Normal, shape::color(shape())};
+    return Cell{CellKind::Normal, ShapeTable::color(shape())};
 }

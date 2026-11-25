@@ -3,27 +3,25 @@
 
 #include "AnsiRenderer.h"
 
-#include <chrono>
 #include <iostream>
 #include <stdexcept>   // std::runtime_error
-#include <thread>
+
+#include "../common/Clock.h"
 
 #include <sys/ioctl.h>   // ioctl, TIOCGWINSZ: 터미널 창 크기 읽기
 #include <unistd.h>      // STDOUT_FILENO
 
-namespace
-{
-    // ANSI 이스케이프 문자열. ESC(\033) + '[' 로 시작한다
-    // 보조 화면("\033[?1049h")은 쓰지 않는다: Ctrl+C로 끝내면 win_compat.h가 _exit로 바로 종료해
-    // 소멸자가 불리지 않으므로, 터미널이 보조 화면에 갇힌 채로 남는다.
-    constexpr const char* kHideCursor = "\033[?25l";
-    constexpr const char* kShowCursor = "\033[?25h";
-    constexpr const char* kClearScreen = "\033[2J";
-    constexpr const char* kResetColor = "\033[0m";
+// 파일 안에서만 쓰는 상수 (constexpr 전역 상수는 다른 .cpp에서 보이지 않는다)
+// ANSI 이스케이프 문자열. ESC(\033) + '[' 로 시작한다
+// 보조 화면("\033[?1049h")은 쓰지 않는다: Ctrl+C로 끝내면 win_compat.h가 _exit로 바로 종료해
+// 소멸자가 불리지 않으므로, 터미널이 보조 화면에 갇힌 채로 남는다.
+constexpr const char* kHideCursor = "\033[?25l";
+constexpr const char* kShowCursor = "\033[?25h";
+constexpr const char* kClearScreen = "\033[2J";
+constexpr const char* kResetColor = "\033[0m";
 
-    // 창 크기 변경을 요청한 뒤 터미널이 반영할 때까지 기다리는 시간
-    constexpr std::chrono::milliseconds kResizeWait{100};
-}
+// 창 크기 변경을 요청한 뒤 터미널이 반영할 때까지 기다리는 시간 (ms)
+constexpr int kResizeWaitMs = 100;
 
 AnsiRenderer::AnsiRenderer()
     : m_back(kScreenWidth, kScreenHeight)
@@ -57,7 +55,7 @@ void AnsiRenderer::clear()
     m_back.clear();
 }
 
-void AnsiRenderer::drawText(Point pos, std::string_view text, Color color)
+void AnsiRenderer::drawText(Point pos, const std::string& text, Color color)
 {
     m_back.putText(pos, text, color);
 }
@@ -135,7 +133,7 @@ bool AnsiRenderer::fitWindow()
     const int newColumns = columns < kScreenWidth ? kScreenWidth : columns;
     const int newRows = rows < kScreenHeight ? kScreenHeight : rows;
     std::cout << "\033[8;" << newRows << ';' << newColumns << 't' << std::flush;
-    std::this_thread::sleep_for(kResizeWait);
+    Clock::sleepMs(kResizeWaitMs);
 
     // 정말 커졌는지 다시 확인한다
     if (!readWindowSize(columns, rows))

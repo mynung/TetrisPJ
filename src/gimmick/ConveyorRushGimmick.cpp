@@ -1,31 +1,39 @@
 ﻿#include "ConveyorRushGimmick.h"
 
-#include <algorithm>
 #include <stdexcept>
 
 #include "../render/TextUtil.h"
 
-ConveyorRushGimmick::ConveyorRushGimmick(std::chrono::milliseconds period)
-    : m_period(period)
+ConveyorRushGimmick::ConveyorRushGimmick(int periodMs)
+    : m_periodMs(periodMs)
 {
-    if (period.count() <= 0)
+    if (periodMs <= 0)
     {
         throw std::invalid_argument("ConveyorRushGimmick: 가속 간격은 0보다 커야 한다");
     }
 }
 
-void ConveyorRushGimmick::update(std::chrono::milliseconds dt, GimmickHost& host)
+std::unique_ptr<Gimmick> ConveyorRushGimmick::clone() const
 {
-    m_elapsed += dt;
-    while (m_elapsed >= m_period)
+    return std::make_unique<ConveyorRushGimmick>(m_periodMs);   // 같은 간격, 1단계부터
+}
+
+void ConveyorRushGimmick::update(int dtMs, GimmickHost& host)
+{
+    m_elapsedMs += dtMs;
+    while (m_elapsedMs >= m_periodMs)
     {
-        m_elapsed -= m_period;
+        m_elapsedMs -= m_periodMs;
 
         // 정수 나눗셈이라 소수점은 버려진다 (기획안: ×0.9, 소수점 버림)
-        const std::chrono::milliseconds faster = std::max(kMinInterval, host.dropInterval() * 9 / 10);
-        if (faster < host.dropInterval())
+        int faster = host.dropIntervalMs() * 9 / 10;
+        if (faster < kMinIntervalMs)
         {
-            host.setDropInterval(faster);
+            faster = kMinIntervalMs;
+        }
+        if (faster < host.dropIntervalMs())
+        {
+            host.setDropIntervalMs(faster);
             ++m_level;
             host.notify("컨베이어 속도 UP!", Color::Yellow);
             host.playSound(Sfx::SpeedUp);
@@ -33,7 +41,9 @@ void ConveyorRushGimmick::update(std::chrono::milliseconds dt, GimmickHost& host
     }
 }
 
-std::optional<HudLine> ConveyorRushGimmick::hudLine() const
+HudLine ConveyorRushGimmick::hudLine() const
 {
-    return HudLine{text::padRight("속도", 10) + text::padLeft(std::to_string(m_level) + "단계", 10), Color::Gray};
+    HudLine line;
+    line.text = TextUtil::padRight("속도", 10) + TextUtil::padLeft(std::to_string(m_level) + "단계", 10);
+    return line;
 }

@@ -5,7 +5,7 @@ FragileBox::FragileBox(ShapeType shape)
 {
 }
 
-std::string_view FragileBox::kindName() const
+std::string FragileBox::kindName() const
 {
     return "파손주의";
 }

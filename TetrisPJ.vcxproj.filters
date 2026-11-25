@@ -66,6 +66,9 @@
     <ClCompile Include="src\box\Shape.cpp">
       <Filter>src\box</Filter>
     </ClCompile>
+    <ClCompile Include="src\common\Clock.cpp">
+      <Filter>src\common</Filter>
+    </ClCompile>
     <ClCompile Include="src\gimmick\ConveyorRushGimmick.cpp">
       <Filter>src\gimmick</Filter>
     </ClCompile>
@@ -129,6 +132,9 @@
     <ClCompile Include="src\sound\SoundManager.cpp">
       <Filter>src\sound</Filter>
     </ClCompile>
+    <ClCompile Include="src\stage\ClearCondition.cpp">
+      <Filter>src\stage</Filter>
+    </ClCompile>
     <ClCompile Include="src\stage\LineCountCondition.cpp">
       <Filter>src\stage</Filter>
     </ClCompile>
@@ -175,6 +181,9 @@
     </ClInclude>
     <ClInclude Include="src\box\Shape.h">
       <Filter>src\box</Filter>
+    </ClInclude>
+    <ClInclude Include="src\common\Clock.h">
+      <Filter>src\common</Filter>
     </ClInclude>
     <ClInclude Include="src\common\FrameTimer.h">
       <Filter>src\common</Filter>

@@ -4,28 +4,28 @@
 
 #include "ScreenBuffer.h"   // glyphBytes: 글자 하나가 몇 바이트인가
 
-TextEffect::TextEffect(std::chrono::milliseconds interval)
-    : m_interval(interval)
+TextEffect::TextEffect(int intervalMs)
+    : m_intervalMs(intervalMs)
 {
-    if (interval.count() <= 0)
+    if (intervalMs <= 0)
     {
         throw std::invalid_argument("TextEffect: 글자 간격은 0보다 커야 한다");
     }
 }
 
-void TextEffect::start(std::string_view text)
+void TextEffect::start(const std::string& text)
 {
-    m_text.assign(text);
+    m_text = text;
     m_visibleBytes = 0;
-    m_elapsed = std::chrono::milliseconds{0};
+    m_elapsedMs = 0;
 }
 
-void TextEffect::update(std::chrono::milliseconds dt)
+void TextEffect::update(int dtMs)
 {
-    m_elapsed += dt;
-    while (m_elapsed >= m_interval && !isFinished())
+    m_elapsedMs += dtMs;
+    while (m_elapsedMs >= m_intervalMs && !isFinished())
     {
-        m_elapsed -= m_interval;
+        m_elapsedMs -= m_intervalMs;
         m_visibleBytes += ScreenBuffer::glyphBytes(m_text, m_visibleBytes);   // 한 글자 = 1~4바이트
     }
 }
@@ -40,7 +40,7 @@ bool TextEffect::isFinished() const
     return m_visibleBytes >= m_text.length();
 }
 
-std::string_view TextEffect::visibleText() const
+std::string TextEffect::visibleText() const
 {
-    return std::string_view(m_text).substr(0, m_visibleBytes);
+    return m_text.substr(0, m_visibleBytes);
 }

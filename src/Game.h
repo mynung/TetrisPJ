@@ -1,5 +1,4 @@
 ﻿#pragma once
-#include <chrono>
 #include <memory>
 
 #include "GameContext.h"
@@ -62,5 +61,5 @@ private:
     bool m_isRunning = true;
 
     // 한 프레임 간격 (원본 Sleep(15)). 매직 넘버 대신 이름 있는 상수로.
-    static constexpr std::chrono::milliseconds kFrameInterval{15};
+    static const int kFrameIntervalMs = 15;
 };

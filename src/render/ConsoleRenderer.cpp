@@ -81,7 +81,7 @@ void ConsoleRenderer::clear()
     m_back.clear();
 }
 
-void ConsoleRenderer::drawText(Point pos, std::string_view text, Color color)
+void ConsoleRenderer::drawText(Point pos, const std::string& text, Color color)
 {
     m_back.putText(pos, text, color);
 }

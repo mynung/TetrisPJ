@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include <string_view>
+#include <string>
 #include <vector>
 
 #include "Shape.h"
@@ -17,7 +17,7 @@ enum class LandingEvent
 //
 // 종류(일반·파손주의·냉동)마다 다른 것은 가상 함수로 둔다.
 // 원본은 색을 switch(shape)로 정해서 종류를 늘리려면 여러 곳을 고쳐야 했다.
-// 여기서는 새 종류를 만들 때 Box를 상속한 클래스 하나와 BoxFactory 표 한 줄만 추가하면 된다.
+// 여기서는 새 종류를 만들 때 Box를 상속한 클래스 하나와 BoxFactory에 한 줄만 추가하면 된다.
 class Box
 {
 public:
@@ -32,7 +32,7 @@ public:
 
     ShapeType shape() const { return m_shape; }
     int rotation() const { return m_rotation; }
-    void setRotation(int rotation);
+    void setRotation(int rotation);   // 0~3이 아니면 std::out_of_range
 
     // origin(4×4 틀의 왼쪽 위)에 놓았을 때 차지하는 게임판 칸들. 현재 회전 상태 기준
     std::vector<Point> cellsAt(Point origin) const;
@@ -42,7 +42,7 @@ public:
     // ---- 박스 종류마다 다른 부분 (다형성) ----
 
     // 화면에 보여줄 종류 이름 ("일반", "파손주의", "냉동")
-    virtual std::string_view kindName() const = 0;
+    virtual std::string kindName() const = 0;
 
     // 이 박스의 칸이 게임판·화면에서 어떻게 보이는가 (글자 종류 + 색). 고정할 때도 이 값이 남는다.
     virtual Cell cell() const = 0;

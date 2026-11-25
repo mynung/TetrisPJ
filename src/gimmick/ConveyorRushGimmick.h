@@ -6,18 +6,19 @@
 class ConveyorRushGimmick : public Gimmick
 {
 public:
-    static constexpr std::chrono::milliseconds kMinInterval{250};
+    static const int kMinIntervalMs = 250;
 
-    // period가 0 이하면 std::invalid_argument
-    explicit ConveyorRushGimmick(std::chrono::milliseconds period);
+    // periodMs가 0 이하면 std::invalid_argument
+    explicit ConveyorRushGimmick(int periodMs);
 
-    void update(std::chrono::milliseconds dt, GimmickHost& host) override;
-    std::optional<HudLine> hudLine() const override;   // "속도        n단계"
+    std::unique_ptr<Gimmick> clone() const override;
+    void update(int dtMs, GimmickHost& host) override;
+    HudLine hudLine() const override;   // "속도        n단계"
 
     int level() const { return m_level; }
 
 private:
-    std::chrono::milliseconds m_period;
-    std::chrono::milliseconds m_elapsed{0};
+    int m_periodMs;
+    int m_elapsedMs = 0;
     int m_level = 1;   // 시작이 1단계
 };

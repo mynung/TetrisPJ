@@ -1,7 +1,5 @@
 ﻿#pragma once
 #include <memory>
-#include <random>
-#include <vector>
 
 #include "Box.h"
 
@@ -13,11 +11,19 @@ struct BoxMix
     int frozen = 0;
 };
 
+// 박스 종류 (BoxFactory가 어떤 클래스로 만들지 고를 때 쓴다)
+enum class BoxKind
+{
+    Normal,
+    Fragile,
+    Frozen
+};
+
 // 컨베이어에서 다음 박스를 만들어 내는 곳 (원본 make_new_block).
 // 모양과 종류를 따로 뽑는다: 모양은 막대 확률(stick rate)로, 종류는 BoxMix 비율로.
+// 난수는 원본과 같은 rand()를 쓴다 (srand는 게임 시작 때 한 번).
 //
-// 종류별 생성 함수를 표(m_kinds)로 들고 있어서, 새 박스 종류를 추가할 때는
-// 이 표에 한 줄을 넣으면 되고 create()의 뽑기 코드는 고치지 않는다.
+// 새 박스 종류를 추가할 때: Box를 상속한 클래스 + BoxKind 값 + makeBox의 case + BoxMix 비율 한 칸
 class BoxFactory
 {
 public:
@@ -26,21 +32,17 @@ public:
     BoxFactory(int stickRate, BoxMix mix);
 
     // 새 박스 하나
-    std::unique_ptr<Box> create(std::mt19937& rng) const;
+    std::unique_ptr<Box> create() const;
 
     // 모양만 뽑는다 (타이틀 장식 박스 등)
-    ShapeType pickShape(std::mt19937& rng) const;
+    ShapeType pickShape() const;
+
+    // 종류에 맞는 박스 객체를 만든다. 부모 포인터(Box)로 돌려주므로 받는 쪽은 종류를 몰라도 된다.
+    static std::unique_ptr<Box> makeBox(BoxKind kind, ShapeType shape);
 
 private:
-    using MakeBox = std::unique_ptr<Box> (*)(ShapeType);   // 모양을 받아 박스를 만드는 함수
-
-    struct KindEntry
-    {
-        int weight;
-        MakeBox make;
-    };
+    BoxKind pickKind() const;
 
     int m_stickRate;
-    std::vector<KindEntry> m_kinds;
-    int m_totalWeight = 0;
+    BoxMix m_mix;
 };
