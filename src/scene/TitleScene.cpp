@@ -26,9 +26,10 @@ namespace
     constexpr Point kLogoPos{15, 3};   // 원본은 gotoxy(13, 3). 로고 폭 50열을 80열 화면 가운데에 둔다
     constexpr int kScreenWidth = 80;
 
-    constexpr std::array<std::string_view, 2> kMenuItems{"게임 시작", "종료"};
-    constexpr int kMenuTop = 14;
-
+    constexpr std::array<std::string_view, 3> kMenuItems{ "게임 시작", "게임 설명", "종료" };
+    constexpr std::array<SceneResult, 3> kMenuResults{ SceneResult::Finished, SceneResult::ShowHowTo, SceneResult::Quit };
+    constexpr int kMenuTop = 13;
+    
     constexpr milliseconds kLineRevealInterval{100};   // 원본: 로고 한 줄마다 Sleep(100)
     constexpr milliseconds kShuffleInterval{600};      // 기획안: 장식 박스는 0.6초마다 바뀜
     constexpr int kDecorationTop = 17;
@@ -81,7 +82,7 @@ SceneResult TitleScene::update(InputHandler& input)
             break;
         case Command::Confirm:
             m_context.sound.play(Sfx::Select);
-            return m_menuIndex == 0 ? SceneResult::Finished : SceneResult::Quit;
+            return kMenuResults[static_cast<std::size_t>(m_menuIndex)];
         case Command::Cancel:
             return SceneResult::Quit;   // 타이틀에서 Esc = 종료
         default:

@@ -144,6 +144,9 @@
     <ClCompile Include="src\story\WorkLog.cpp">
       <Filter>src\story</Filter>
     </ClCompile>
+    <ClCompile Include="src\scene\HowToScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Game.h">
@@ -265,6 +268,9 @@
     </ClInclude>
     <ClInclude Include="src\story\WorkLog.h">
       <Filter>src\story</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\HowToScene.h">
+      <Filter>src\scene</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
