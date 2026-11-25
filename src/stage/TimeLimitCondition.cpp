@@ -2,6 +2,8 @@
 
 #include <stdexcept>
 
+#include "../render/TextUtil.h"
+
 TimeLimitCondition::TimeLimitCondition(std::unique_ptr<ClearCondition> inner, int limitMs)
     : m_inner(std::move(inner))
     , m_limitMs(limitMs)
@@ -41,6 +43,16 @@ std::string TimeLimitCondition::failReason(const StageProgress& progress) const
     return "시간 초과";
 }
 
+std::string TimeLimitCondition::describe() const
+{
+    return formatDuration(m_limitMs) + " 안에 " + m_inner->describe();
+}
+
+std::string TimeLimitCondition::bonusRule() const
+{
+    return "남은 시간 1초당 " + TextUtil::formatNumber(kTimeBonusPerSecond) + "원";
+}
+
 int TimeLimitCondition::targetLines() const
 {
     return m_inner->targetLines();
@@ -65,5 +77,5 @@ int TimeLimitCondition::timeLeftMs(const StageProgress& progress) const
 int TimeLimitCondition::clearBonus(const StageProgress& progress) const
 {
     const int secondsLeft = timeLeftMs(progress) / 1000;   // 남은 초 (버림)
-    return m_inner->clearBonus(progress) + secondsLeft * kBonusPerSecond;
+    return m_inner->clearBonus(progress) + secondsLeft * kTimeBonusPerSecond;
 }

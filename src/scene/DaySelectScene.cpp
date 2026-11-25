@@ -16,25 +16,13 @@ static void drawCentered(Renderer& renderer, int y, const std::string& s, Color 
     renderer.drawText(Point{TextUtil::centerX(s, 0, kScreenWidth), y}, s, color);
 }
 
-// "목표 5단" / "목표 180초 안에 10단"
-static std::string goalText(const Stage& stage)
-{
-    const ClearCondition& condition = stage.clearCondition();
-    std::string goal = "목표 ";
-    if (condition.hasTimeLimit())
-    {
-        goal += std::to_string(condition.timeLeftMs(StageProgress()) / 1000) + "초 안에 ";
-    }
-    return goal + std::to_string(condition.targetLines()) + "단";
-}
-
 DaySelectScene::DaySelectScene(GameContext& context)
     : m_context(context)
 {
     const WorkLog& log = m_context.workLog;
     for (int day = 1; day <= m_context.dayCount(); ++day)
     {
-        if (log.isUnlocked(day))
+        if (isOpen(day))
         {
             m_items.push_back(Item{day});
         }
@@ -102,7 +90,7 @@ void DaySelectScene::render(Renderer& renderer) const
         const bool selected = m_items[m_cursor].day == day;
         const std::string cursor = selected ? "> " : "  ";
 
-        if (!log.isUnlocked(day))
+        if (!isOpen(day))
         {
             renderer.drawText(Point{kListX, y}, cursor + TextUtil::padRight(std::to_string(day) + "일차 · ???", 24) + "잠김", Color::DarkGray);
             continue;
@@ -111,14 +99,15 @@ void DaySelectScene::render(Renderer& renderer) const
         const DayRecord& rec = log.day(day);
         std::string status = "새 근무";
         Color color = Color::Gray;
+        const std::string best = TextUtil::formatNumber(WorkLog::wage(rec, stage.baseWage())) + "원";
         if (rec.cleared)
         {
-            status = "완료   최고 " + TextUtil::formatNumber(rec.score) + "점";
+            status = "완료   최고 일당 " + best;
             color = Color::Green;
         }
         else if (rec.played)
         {
-            status = "실패   최고 " + TextUtil::formatNumber(rec.score) + "점";
+            status = "실패   최고 일당 " + best;
             color = Color::Red;
         }
         renderer.drawText(Point{kListX, y}, cursor + TextUtil::padRight(stage.title(), 24), selected ? Color::Yellow : Color::White);
@@ -135,7 +124,8 @@ void DaySelectScene::render(Renderer& renderer) const
     if (day > 0)
     {
         const Stage& stage = m_context.stage(day);
-        drawCentered(renderer, 18, goalText(stage) + "   ·   기본 일당 " + TextUtil::formatNumber(stage.baseWage()) + "원", Color::Gray);
+        drawCentered(renderer, 18, "목표 " + stage.clearCondition().describe() + "   ·   기본급 " + TextUtil::formatNumber(stage.baseWage()) + "원",
+                     Color::Gray);
         if (log.day(day).cleared)
         {
             drawCentered(renderer, 19, "클리어한 날은 다시 해서 기록을 올릴 수 있다.", Color::DarkGray);
@@ -146,5 +136,14 @@ void DaySelectScene::render(Renderer& renderer) const
         drawCentered(renderer, 18, "지금까지 일한 날로 일당을 정산하고 퇴근한다.", Color::Gray);
     }
 
+    if (m_context.isDemoMode)
+    {
+        drawCentered(renderer, 21, "[시연 모드] 모든 근무일이 열려 있습니다", Color::Violet);
+    }
     drawCentered(renderer, 23, "↑↓ 선택    Enter 확인    Esc 타이틀로", Color::DarkGray);
+}
+
+bool DaySelectScene::isOpen(int day) const
+{
+    return m_context.isDemoMode || m_context.workLog.isUnlocked(day);
 }

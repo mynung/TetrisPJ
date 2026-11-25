@@ -69,3 +69,57 @@ std::string TextUtil::formatClock(int ms)
     result += static_cast<char>('0' + seconds % 10);
     return result;
 }
+
+std::string TextUtil::formatElapsed(int ms)
+{
+    if (ms < 0)
+    {
+        ms = 0;
+    }
+    const int totalSeconds = ms / 1000;
+    const int minutes = totalSeconds / 60;
+    const int seconds = totalSeconds % 60;
+    std::string result = (minutes < 10 ? "0" : "") + std::to_string(minutes) + ":";
+    result += (seconds < 10 ? "0" : "") + std::to_string(seconds);
+    return result;
+}
+
+std::vector<std::string> TextUtil::wrap(const std::string& s, int width)
+{
+    std::vector<std::string> lines;
+    std::string line;
+    std::string word;
+    // 끝에 공백을 하나 붙여서, 마지막 단어도 반복 안에서 처리되게 한다
+    const std::string text = s + " ";
+    for (char c : text)
+    {
+        if (c != ' ')
+        {
+            word += c;
+            continue;
+        }
+        if (word.empty())
+        {
+            continue;   // 공백이 여러 개
+        }
+        if (line.empty())
+        {
+            line = word;
+        }
+        else if (displayWidth(line + " " + word) <= width)
+        {
+            line += " " + word;
+        }
+        else
+        {
+            lines.push_back(line);
+            line = word;
+        }
+        word.clear();
+    }
+    if (!line.empty())
+    {
+        lines.push_back(line);
+    }
+    return lines;
+}

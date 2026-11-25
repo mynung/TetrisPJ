@@ -8,5 +8,6 @@ public:
     explicit NormalBox(ShapeType shape);
 
     std::string kindName() const override;
+    std::string description() const override;
     Cell cell() const override;
 };

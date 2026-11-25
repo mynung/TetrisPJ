@@ -39,12 +39,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\Game.cpp">
-      <Filter>src</Filter>
-    </ClCompile>
-    <ClCompile Include="src\GameContext.cpp">
-      <Filter>src</Filter>
-    </ClCompile>
     <ClCompile Include="src\board\Board.cpp">
       <Filter>src\board</Filter>
     </ClCompile>
@@ -60,6 +54,9 @@
     <ClCompile Include="src\box\FrozenBox.cpp">
       <Filter>src\box</Filter>
     </ClCompile>
+    <ClCompile Include="src\box\HeavyBox.cpp">
+      <Filter>src\box</Filter>
+    </ClCompile>
     <ClCompile Include="src\box\NormalBox.cpp">
       <Filter>src\box</Filter>
     </ClCompile>
@@ -68,6 +65,12 @@
     </ClCompile>
     <ClCompile Include="src\common\Clock.cpp">
       <Filter>src\common</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Game.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GameContext.cpp">
+      <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\gimmick\ConveyorRushGimmick.cpp">
       <Filter>src\gimmick</Filter>
@@ -84,7 +87,10 @@
     <ClCompile Include="src\play\NoticeBoard.cpp">
       <Filter>src\play</Filter>
     </ClCompile>
-    <ClCompile Include="src\play\ScoreKeeper.cpp">
+    <ClCompile Include="src\play\PayKeeper.cpp">
+      <Filter>src\play</Filter>
+    </ClCompile>
+    <ClCompile Include="src\play\StageBriefing.cpp">
       <Filter>src\play</Filter>
     </ClCompile>
     <ClCompile Include="src\play\TutorialGuide.cpp">
@@ -117,7 +123,19 @@
     <ClCompile Include="src\scene\FailMenuScene.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\scene\HelpScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\NameInputScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
     <ClCompile Include="src\scene\PlayScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\RankingScene.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="src\scene\SettingsScene.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
     <ClCompile Include="src\scene\SettlementScene.cpp">
@@ -144,7 +162,13 @@
     <ClCompile Include="src\stage\TimeLimitCondition.cpp">
       <Filter>src\stage</Filter>
     </ClCompile>
+    <ClCompile Include="src\story\Ranking.cpp">
+      <Filter>src\story</Filter>
+    </ClCompile>
     <ClCompile Include="src\story\Script.cpp">
+      <Filter>src\story</Filter>
+    </ClCompile>
+    <ClCompile Include="src\story\TruckArt.cpp">
       <Filter>src\story</Filter>
     </ClCompile>
     <ClCompile Include="src\story\WorkLog.cpp">
@@ -152,12 +176,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Game.h">
-      <Filter>src</Filter>
-    </ClInclude>
-    <ClInclude Include="src\GameContext.h">
-      <Filter>src</Filter>
-    </ClInclude>
     <ClInclude Include="src\board\Board.h">
       <Filter>src\board</Filter>
     </ClInclude>
@@ -176,6 +194,9 @@
     <ClInclude Include="src\box\FrozenBox.h">
       <Filter>src\box</Filter>
     </ClInclude>
+    <ClInclude Include="src\box\HeavyBox.h">
+      <Filter>src\box</Filter>
+    </ClInclude>
     <ClInclude Include="src\box\NormalBox.h">
       <Filter>src\box</Filter>
     </ClInclude>
@@ -190,6 +211,12 @@
     </ClInclude>
     <ClInclude Include="src\common\GameTypes.h">
       <Filter>src\common</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Game.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GameContext.h">
+      <Filter>src</Filter>
     </ClInclude>
     <ClInclude Include="src\gimmick\ConveyorRushGimmick.h">
       <Filter>src\gimmick</Filter>
@@ -206,7 +233,10 @@
     <ClInclude Include="src\play\NoticeBoard.h">
       <Filter>src\play</Filter>
     </ClInclude>
-    <ClInclude Include="src\play\ScoreKeeper.h">
+    <ClInclude Include="src\play\PayKeeper.h">
+      <Filter>src\play</Filter>
+    </ClInclude>
+    <ClInclude Include="src\play\StageBriefing.h">
       <Filter>src\play</Filter>
     </ClInclude>
     <ClInclude Include="src\play\TutorialGuide.h">
@@ -239,10 +269,22 @@
     <ClInclude Include="src\scene\FailMenuScene.h">
       <Filter>src\scene</Filter>
     </ClInclude>
+    <ClInclude Include="src\scene\HelpScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\NameInputScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
     <ClInclude Include="src\scene\PlayScene.h">
       <Filter>src\scene</Filter>
     </ClInclude>
+    <ClInclude Include="src\scene\RankingScene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
     <ClInclude Include="src\scene\Scene.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\scene\SettingsScene.h">
       <Filter>src\scene</Filter>
     </ClInclude>
     <ClInclude Include="src\scene\SettlementScene.h">
@@ -269,7 +311,13 @@
     <ClInclude Include="src\stage\TimeLimitCondition.h">
       <Filter>src\stage</Filter>
     </ClInclude>
+    <ClInclude Include="src\story\Ranking.h">
+      <Filter>src\story</Filter>
+    </ClInclude>
     <ClInclude Include="src\story\Script.h">
+      <Filter>src\story</Filter>
+    </ClInclude>
+    <ClInclude Include="src\story\TruckArt.h">
       <Filter>src\story</Filter>
     </ClInclude>
     <ClInclude Include="src\story\WorkLog.h">

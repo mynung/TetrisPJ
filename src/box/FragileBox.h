@@ -13,6 +13,7 @@ public:
     explicit FragileBox(ShapeType shape);
 
     std::string kindName() const override;
+    std::string description() const override;
     Cell cell() const override;                       // 깨지기 전 ▣ 어두운 빨강, 깨진 뒤 ▒ 어두운 회색
     LandingEvent onHardDrop(int distance) override;   // 2칸 이상이면 깨지고 Broken
 

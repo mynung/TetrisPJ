@@ -5,8 +5,8 @@
 #include "../GameContext.h"
 #include "../common/FrameTimer.h"
 
-// 일당 정산서. 근무한 날마다 결과·출고·점수·파손·재작업·일당을 보여주고 맨 아래에 합계를 넣는다.
-// 표는 한 줄씩 0.3초 간격으로 나타난다. 다 나온 뒤 Enter를 누르면 Finished (→ 엔딩).
+// 일당 정산서. 근무한 날마다 결과·출고·수당·파손·재작업·일당을 보여주고 맨 아래에 합계를 넣는다.
+// 표는 한 줄씩 0.3초 간격으로 나타난다. 다 나온 뒤 Enter를 누르면 Finished (→ 엔딩 → 이름 입력·랭킹).
 class SettlementScene : public Scene
 {
 public:

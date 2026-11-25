@@ -60,9 +60,19 @@ void SupervisorGimmick::onLinesCleared(int lines, GimmickHost& host)
     }
 }
 
-int SupervisorGimmick::scoreMultiplier() const
+int SupervisorGimmick::payMultiplier() const
 {
     return m_state == State::Patrol ? kMultiplier : 1;
+}
+
+std::string SupervisorGimmick::name() const
+{
+    return "반장 순찰";
+}
+
+std::string SupervisorGimmick::description() const
+{
+    return "순찰 " + std::to_string(kPatrolMs / 1000) + "초 동안 출고 수당 2배, 파손 감점도 2배";
 }
 
 HudLine SupervisorGimmick::hudLine() const

@@ -9,7 +9,8 @@ enum class CellKind
     Empty,     // 빈칸
     Normal,    // 일반 박스 ■
     Fragile,   // 파손주의 박스 ▣ (아직 안 깨짐)
-    Frozen,    // 냉동 박스 ▤
+    Frozen,    // 냉동 박스 ▤ (시간이 지나면 녹아서 ▒)
+    Heavy,     // 중량 박스 ▩
     Broken     // 파손된 박스 ▒
 };
 
@@ -17,9 +18,16 @@ struct Cell
 {
     CellKind kind = CellKind::Empty;
     Color color = Color::Black;
+    int thawLeftMs = 0;   // 냉동 칸이 녹을 때까지 남은 시간. 0이면 녹지 않는다
 
     bool isEmpty() const { return kind == CellKind::Empty; }
 };
+
+// 파손된 칸 ▒ (파손주의가 깨짐, 냉동이 녹음, 중량 박스에 눌림)
+inline Cell brokenCell()
+{
+    return Cell{CellKind::Broken, Color::DarkGray, 0};
+}
 
 // 칸 종류 → 화면에 찍을 글자 (모두 화면 2열).
 // 색만으로 구분하지 않도록 종류마다 글자도 다르게 한다 (기획안: 박스는 글자와 색을 둘 다 다르게).
@@ -34,6 +42,8 @@ inline const char* glyphOf(CellKind kind)
         return "▣";
     case CellKind::Frozen:
         return "▤";
+    case CellKind::Heavy:
+        return "▩";
     case CellKind::Broken:
         return "▒";
     default:

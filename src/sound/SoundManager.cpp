@@ -37,6 +37,17 @@ void SoundManager::play(Sfx sfx) const
 #endif
 }
 
+void SoundManager::setEnabled(bool enabled)
+{
+    m_isEnabled = enabled;
+#ifdef _WIN32
+    if (!enabled)
+    {
+        PlaySoundA(nullptr, nullptr, 0);   // 재생 중인 소리를 멈춘다
+    }
+#endif
+}
+
 const char* SoundManager::fileName(Sfx sfx)
 {
     switch (sfx)

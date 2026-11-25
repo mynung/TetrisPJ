@@ -12,8 +12,10 @@ public:
     explicit ConveyorRushGimmick(int periodMs);
 
     std::unique_ptr<Gimmick> clone() const override;
+    std::string name() const override;
+    std::string description() const override;   // "30초마다 박스가 빨리 내려온다"
     void update(int dtMs, GimmickHost& host) override;
-    HudLine hudLine() const override;   // "속도        n단계"
+    HudLine hudLine() const override;   // "컨베이어 속도      n단계"
 
     int level() const { return m_level; }
 

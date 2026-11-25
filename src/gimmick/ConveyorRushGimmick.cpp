@@ -41,9 +41,19 @@ void ConveyorRushGimmick::update(int dtMs, GimmickHost& host)
     }
 }
 
+std::string ConveyorRushGimmick::name() const
+{
+    return "컨베이어 가속";
+}
+
+std::string ConveyorRushGimmick::description() const
+{
+    return std::to_string(m_periodMs / 1000) + "초마다 박스가 더 빨리 내려온다";
+}
+
 HudLine ConveyorRushGimmick::hudLine() const
 {
     HudLine line;
-    line.text = TextUtil::padRight("속도", 10) + TextUtil::padLeft(std::to_string(m_level) + "단계", 10);
+    line.text = TextUtil::padRight("컨베이어 속도", 16) + TextUtil::padLeft(std::to_string(m_level) + "단계", 10);
     return line;
 }

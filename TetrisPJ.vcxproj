@@ -148,22 +148,24 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="src\Game.cpp" />
-    <ClCompile Include="src\GameContext.cpp" />
     <ClCompile Include="src\board\Board.cpp" />
     <ClCompile Include="src\box\Box.cpp" />
     <ClCompile Include="src\box\BoxFactory.cpp" />
     <ClCompile Include="src\box\FragileBox.cpp" />
     <ClCompile Include="src\box\FrozenBox.cpp" />
+    <ClCompile Include="src\box\HeavyBox.cpp" />
     <ClCompile Include="src\box\NormalBox.cpp" />
     <ClCompile Include="src\box\Shape.cpp" />
     <ClCompile Include="src\common\Clock.cpp" />
+    <ClCompile Include="src\Game.cpp" />
+    <ClCompile Include="src\GameContext.cpp" />
     <ClCompile Include="src\gimmick\ConveyorRushGimmick.cpp" />
     <ClCompile Include="src\gimmick\SupervisorGimmick.cpp" />
     <ClCompile Include="src\input\InputHandler.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\play\NoticeBoard.cpp" />
-    <ClCompile Include="src\play\ScoreKeeper.cpp" />
+    <ClCompile Include="src\play\PayKeeper.cpp" />
+    <ClCompile Include="src\play\StageBriefing.cpp" />
     <ClCompile Include="src\play\TutorialGuide.cpp" />
     <ClCompile Include="src\render\AnsiRenderer.cpp" />
     <ClCompile Include="src\render\ConsoleRenderer.cpp" />
@@ -174,7 +176,11 @@
     <ClCompile Include="src\scene\DaySelectScene.cpp" />
     <ClCompile Include="src\scene\EndingScene.cpp" />
     <ClCompile Include="src\scene\FailMenuScene.cpp" />
+    <ClCompile Include="src\scene\HelpScene.cpp" />
+    <ClCompile Include="src\scene\NameInputScene.cpp" />
     <ClCompile Include="src\scene\PlayScene.cpp" />
+    <ClCompile Include="src\scene\RankingScene.cpp" />
+    <ClCompile Include="src\scene\SettingsScene.cpp" />
     <ClCompile Include="src\scene\SettlementScene.cpp" />
     <ClCompile Include="src\scene\StoryScene.cpp" />
     <ClCompile Include="src\scene\TitleScene.cpp" />
@@ -183,29 +189,33 @@
     <ClCompile Include="src\stage\LineCountCondition.cpp" />
     <ClCompile Include="src\stage\Stage.cpp" />
     <ClCompile Include="src\stage\TimeLimitCondition.cpp" />
+    <ClCompile Include="src\story\Ranking.cpp" />
     <ClCompile Include="src\story\Script.cpp" />
+    <ClCompile Include="src\story\TruckArt.cpp" />
     <ClCompile Include="src\story\WorkLog.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="src\Game.h" />
-    <ClInclude Include="src\GameContext.h" />
     <ClInclude Include="src\board\Board.h" />
     <ClInclude Include="src\board\Cell.h" />
     <ClInclude Include="src\box\Box.h" />
     <ClInclude Include="src\box\BoxFactory.h" />
     <ClInclude Include="src\box\FragileBox.h" />
     <ClInclude Include="src\box\FrozenBox.h" />
+    <ClInclude Include="src\box\HeavyBox.h" />
     <ClInclude Include="src\box\NormalBox.h" />
     <ClInclude Include="src\box\Shape.h" />
     <ClInclude Include="src\common\Clock.h" />
     <ClInclude Include="src\common\FrameTimer.h" />
     <ClInclude Include="src\common\GameTypes.h" />
+    <ClInclude Include="src\Game.h" />
+    <ClInclude Include="src\GameContext.h" />
     <ClInclude Include="src\gimmick\ConveyorRushGimmick.h" />
     <ClInclude Include="src\gimmick\Gimmick.h" />
     <ClInclude Include="src\gimmick\SupervisorGimmick.h" />
     <ClInclude Include="src\input\InputHandler.h" />
     <ClInclude Include="src\play\NoticeBoard.h" />
-    <ClInclude Include="src\play\ScoreKeeper.h" />
+    <ClInclude Include="src\play\PayKeeper.h" />
+    <ClInclude Include="src\play\StageBriefing.h" />
     <ClInclude Include="src\play\TutorialGuide.h" />
     <ClInclude Include="src\render\AnsiRenderer.h" />
     <ClInclude Include="src\render\ConsoleRenderer.h" />
@@ -216,8 +226,12 @@
     <ClInclude Include="src\scene\DaySelectScene.h" />
     <ClInclude Include="src\scene\EndingScene.h" />
     <ClInclude Include="src\scene\FailMenuScene.h" />
+    <ClInclude Include="src\scene\HelpScene.h" />
+    <ClInclude Include="src\scene\NameInputScene.h" />
     <ClInclude Include="src\scene\PlayScene.h" />
+    <ClInclude Include="src\scene\RankingScene.h" />
     <ClInclude Include="src\scene\Scene.h" />
+    <ClInclude Include="src\scene\SettingsScene.h" />
     <ClInclude Include="src\scene\SettlementScene.h" />
     <ClInclude Include="src\scene\StoryScene.h" />
     <ClInclude Include="src\scene\TitleScene.h" />
@@ -226,7 +240,9 @@
     <ClInclude Include="src\stage\LineCountCondition.h" />
     <ClInclude Include="src\stage\Stage.h" />
     <ClInclude Include="src\stage\TimeLimitCondition.h" />
+    <ClInclude Include="src\story\Ranking.h" />
     <ClInclude Include="src\story\Script.h" />
+    <ClInclude Include="src\story\TruckArt.h" />
     <ClInclude Include="src\story\WorkLog.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
