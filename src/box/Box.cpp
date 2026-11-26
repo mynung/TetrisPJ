@@ -35,3 +35,8 @@ LandingEvent Box::onHardDrop(int /*distance*/)
 {
     return LandingEvent::None;
 }
+
+bool Box::canRotate() const
+{
+    return true;
+}

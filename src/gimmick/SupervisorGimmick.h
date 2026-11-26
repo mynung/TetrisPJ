@@ -17,9 +17,11 @@ public:
     static const int kMultiplier = 2;
 
     std::unique_ptr<Gimmick> clone() const override;
+    std::string name() const override;
+    std::string description() const override;
     void update(int dtMs, GimmickHost& host) override;
     void onLinesCleared(int lines, GimmickHost& host) override;   // 순찰 중 2단 이상이면 반장의 한마디
-    int scoreMultiplier() const override;                          // 순찰 중 2, 아니면 1
+    int payMultiplier() const override;                          // 순찰 중 2, 아니면 1
     HudLine hudLine() const override;
 
     bool isPatrolling() const { return m_state == State::Patrol; }

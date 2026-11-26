@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <string>
+#include <vector>
 
 // 화면에 글자를 배치할 때 쓰는 계산 도구 모음 (객체를 만들지 않고 쓰는 static 멤버 함수들).
 // 한글·■ 같은 글자는 화면 2열, ASCII는 1열을 차지하므로(ScreenBuffer와 같은 규칙)
@@ -22,4 +23,10 @@ public:
 
     // 남은 시간(ms) → "mm:ss". 1초 미만이 남아도 0이 되기 전까지는 올려서 보여준다 (400ms → "00:01")
     static std::string formatClock(int ms);
+
+    // 지난 시간(ms) → "mm:ss" (버림: 1.9초 → "00:01")
+    static std::string formatElapsed(int ms);
+
+    // 화면 width열에 맞게 띄어쓰기 기준으로 줄을 나눈다. 한 단어가 width보다 길면 그 단어만 한 줄
+    static std::vector<std::string> wrap(const std::string& s, int width);
 };

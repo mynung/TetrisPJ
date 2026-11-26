@@ -21,6 +21,7 @@ enum class Sfx
 };
 
 // 효과음 재생. 소리는 "있으면 좋은 것"이라, 파일이 없거나 소리 장치가 없어도 게임은 멈추지 않는다.
+// 효과음 파일은 tools/make_sounds.py로 직접 합성해 만들었다 (저작권 걱정 없음).
 // Windows에서는 PlaySound(winmm)로 WAV를 재생하고, macOS·Linux에서는 아무 소리도 내지 않는다.
 // 장면들은 Sfx 이름만 알고, 파일 경로·재생 API는 이 클래스 안에만 있다.
 class SoundManager
@@ -32,7 +33,9 @@ public:
     // 재생 요청. 파일이 없으면 조용히 넘어간다. 이전 소리가 재생 중이면 새 소리로 바뀐다(PlaySound는 한 번에 하나)
     void play(Sfx sfx) const;
 
-    void setEnabled(bool enabled) { m_isEnabled = enabled; }
+    // 설정 화면의 효과음 켜기·끄기. 끄면 재생 중인 소리도 멈춘다
+    void setEnabled(bool enabled);
+    bool isEnabled() const { return m_isEnabled; }
 
 private:
     static constexpr std::size_t kCount = static_cast<std::size_t>(Sfx::Count);

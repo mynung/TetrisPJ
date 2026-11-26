@@ -40,8 +40,8 @@ AnsiRenderer::AnsiRenderer()
     }
 
     // 2. 설정 (여기부터는 예외를 던지지 않는다)
-    //    화면을 모두 지우면 실제 화면이 m_front(전부 빈칸)와 같아진다
-    std::cout << kHideCursor << kResetColor << kClearScreen << std::flush;
+    //    창 크기를 처음 기억하면서 화면을 모두 지운다 → 실제 화면이 m_front(전부 빈칸)와 같아진다
+    syncWindow();
 }
 
 AnsiRenderer::~AnsiRenderer()
@@ -62,6 +62,12 @@ void AnsiRenderer::drawText(Point pos, const std::string& text, Color color)
 
 void AnsiRenderer::present()
 {
+    // 창이 80×25보다 작으면 안내 문구를 띄운 채 커질 때까지 기다린다 (그동안 게임도 멈춘다)
+    while (!syncWindow())
+    {
+        Clock::sleepMs(kResizeWaitMs);
+    }
+
     // 바뀐 칸의 출력을 문자열 하나에 모아 두었다가 한 번에 내보낸다 → 한 프레임이 중간에 끊겨 보이지 않는다
     std::string out;
     bool hasColor = false;
@@ -102,6 +108,35 @@ void AnsiRenderer::present()
         std::cout << out << std::flush;
     }
     m_front = m_back;   // 이제 터미널에 보이는 화면 = m_back
+}
+
+bool AnsiRenderer::syncWindow()
+{
+    int columns = 0;
+    int rows = 0;
+    if (!readWindowSize(columns, rows))
+    {
+        return true;   // 창 크기를 못 읽으면 확인 없이 그린다 (게임이 멈추지 않게)
+    }
+    const bool fits = columns >= kScreenWidth && rows >= kScreenHeight;
+    if (columns == m_columns && rows == m_rows)
+    {
+        return fits;   // 그대로다 (거의 모든 프레임)
+    }
+
+    // 창 크기가 바뀌면 터미널이 글자를 다시 배치해서 실제 화면이 m_front와 달라진다.
+    // 화면을 지우고 m_front도 비워서 다음 출력 때 전체를 다시 그린다. (ConsoleRenderer와 같은 이유)
+    m_columns = columns;
+    m_rows = rows;
+    std::cout << kHideCursor << kResetColor << kClearScreen;
+    m_front.clear();
+    if (!fits)
+    {
+        std::cout << moveCode(Point{0, 0}) << colorCode(Color::Yellow) << "창을 80x25 이상으로"
+                  << moveCode(Point{0, 1}) << "키워 주세요." << kResetColor;
+    }
+    std::cout << std::flush;
+    return fits;
 }
 
 bool AnsiRenderer::readWindowSize(int& columns, int& rows)

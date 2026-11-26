@@ -16,17 +16,17 @@ static const int kFirstRowY = 6;
 static const int kNameWidth = 20;
 static const int kResultWidth = 6;
 static const int kLinesWidth = 6;
-static const int kScoreWidth = 9;
+static const int kPayWidth = 10;
 static const int kBreaksWidth = 6;
 static const int kRetriesWidth = 7;
 static const int kWageWidth = 13;
 
 static std::string tableRow(const std::string& name, const std::string& result, const std::string& lines,
-                            const std::string& score, const std::string& breaks, const std::string& retries,
+                            const std::string& pay, const std::string& breaks, const std::string& retries,
                             const std::string& wage)
 {
     return TextUtil::padRight(name, kNameWidth) + TextUtil::padRight(result, kResultWidth)
-        + TextUtil::padLeft(lines, kLinesWidth) + TextUtil::padLeft(score, kScoreWidth)
+        + TextUtil::padLeft(lines, kLinesWidth) + TextUtil::padLeft(pay, kPayWidth)
         + TextUtil::padLeft(breaks, kBreaksWidth) + TextUtil::padLeft(retries, kRetriesWidth)
         + TextUtil::padLeft(wage, kWageWidth);
 }
@@ -98,10 +98,9 @@ void SettlementScene::render(Renderer& renderer) const
     const WorkLog& log = m_context.workLog;
 
     drawCentered(renderer, 2, "======================== 일당 정산서 ========================", Color::Yellow);
-    renderer.drawText(Point{kTableX, kHeaderY}, tableRow("근무일", "결과", "출고", "점수", "파손", "재작업", "일당"), Color::Gray);
+    renderer.drawText(Point{kTableX, kHeaderY}, tableRow("근무일", "결과", "출고", "수당", "파손", "재작업", "일당"), Color::Gray);
 
     const int shown = revealedRows();
-    long long totalWage = 0;
     int y = kFirstRowY;
     for (int i = 0; i < static_cast<int>(m_days.size()); ++i)
     {
@@ -109,12 +108,11 @@ void SettlementScene::render(Renderer& renderer) const
         const DayRecord& rec = log.day(day);
         const Stage& stage = m_context.stage(day);
         const long long wage = WorkLog::wage(rec, stage.baseWage());
-        totalWage += wage;
         if (i < shown)
         {
             const std::string name = std::to_string(day) + "일차 " + stage.name();
             const std::string row = tableRow(name, rec.cleared ? "완료" : "실패", std::to_string(rec.lines),
-                                             TextUtil::formatNumber(rec.score), std::to_string(rec.breaks),
+                                             TextUtil::formatNumber(rec.pay), std::to_string(rec.breaks),
                                              std::to_string(rec.retries()), TextUtil::formatNumber(wage) + "원");
             renderer.drawText(Point{kTableX, y}, row, rec.cleared ? Color::White : Color::Red);
         }
@@ -128,11 +126,12 @@ void SettlementScene::render(Renderer& renderer) const
 
     if (shown >= totalRows())
     {
-        renderer.drawText(Point{kTableX, y}, std::string(68, '-'), Color::DarkGray);
-        const std::string total = tableRow("합계", "", std::to_string(log.totalLines()), TextUtil::formatNumber(log.totalScore()),
+        renderer.drawText(Point{kTableX, y}, std::string(69, '-'), Color::DarkGray);
+        const std::string total = tableRow("합계", "", std::to_string(log.totalLines()), TextUtil::formatNumber(log.totalPay()),
                                            std::to_string(log.totalBreaks()), std::to_string(log.totalRetries()),
-                                           TextUtil::formatNumber(totalWage) + "원");
+                                           TextUtil::formatNumber(m_context.totalWage()) + "원");
         renderer.drawText(Point{kTableX, y + 1}, total, Color::Yellow);
+        drawCentered(renderer, 19, "일당 = 기본급(실패한 날은 절반) + 출고 수당 + 조기 완료 수당 - 파손 감점", Color::DarkGray);
         drawCentered(renderer, 21, "Enter 계속", Color::Gray);
     }
 }

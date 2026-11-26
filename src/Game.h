@@ -22,6 +22,7 @@ struct GameFlow
     SceneType type = SceneType::Title;
     int day = 1;                          // 근무일 (1부터). 날짜가 필요 없는 장면은 무시한다
     StoryKind story = StoryKind::DayStart;  // Story 장면에서만 쓴다
+    bool isAfterWork = false;             // Ranking: 엔딩 뒤 이름을 남기고 온 것인가 (끝나면 새 게임)
 };
 
 // 프로그램 전체 흐름 관리자.
@@ -46,6 +47,9 @@ private:
 
     // 지금 장면을 next로 교체한다.
     void changeScene(const GameFlow& next);
+
+    // 엔딩까지 본 한 판이 끝남: 근무 기록을 지우고 타이틀로 (다음 게임은 1일차부터)
+    void finishRun();
 
     // GameFlow → 실제 장면 객체. 구체 장면 클래스(TitleScene, PlayScene...)를 아는 유일한 곳.
     std::unique_ptr<Scene> createScene(const GameFlow& flow);

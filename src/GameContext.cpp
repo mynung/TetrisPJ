@@ -17,6 +17,16 @@ GameContext::GameContext()
     srand(static_cast<unsigned>(time(nullptr)));
 }
 
+long long GameContext::totalWage() const
+{
+    long long sum = 0;
+    for (int day = 1; day <= dayCount(); ++day)
+    {
+        sum += WorkLog::wage(workLog.day(day), stage(day).baseWage());
+    }
+    return sum;
+}
+
 const Stage& GameContext::stage(int day) const
 {
     if (day < 1 || day > dayCount())

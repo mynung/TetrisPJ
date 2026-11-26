@@ -46,6 +46,7 @@ static const DayScripts* dayScripts()
                 {S::Senior, "오늘부터 특수 박스도 들어와. ▣ 보이지? 파손주의야."},
                 {S::Senior, "그건 Space로 내리꽂으면 깨져. 꼭 살살 내려."},
                 {S::Senior, "▤는 냉동. 한 단에 냉동끼리 모아서 내보내면 보너스야."},
+                {S::Senior, "대신 오래 두면 녹아서 못 쓰게 돼. 쌓았으면 얼른 출고해!"},
                 {S::Supervisor, "목표 12단. 깨진 박스는 다 기록에 남는다."},
                 {S::Senior, "(작게) 겁주시는 거야. 반은 진심이지만."},
             },
@@ -64,6 +65,7 @@ static const DayScripts* dayScripts()
                 {S::Senior, "대목 시즌 시작이다… 오늘은 컨베이어가 점점 빨라져."},
                 {S::Senior, "반장님 순찰 도실 때 잘하면 실적이 두 배로 잡혀."},
                 {S::Senior, "반대로 그때 박스 깨면… 감점도 두 배."},
+                {S::Senior, "아, ▩는 중량 박스. 안 돌아가고, 내리꽂으면 옆 박스가 찌그러져."},
                 {S::Supervisor, "물량 15단. 오늘은 다 같이 버틴다."},
             },
             {
@@ -129,6 +131,34 @@ static const Lines& endingC()
         {S::Narration, "(내일은 조금 더 잘 쌓을 수 있을 것 같다.)"},
     };
     return kLines;
+}
+
+const std::vector<std::string>& Script::hintsForDay(int day)
+{
+    // 날마다 1~2줄. 막힌 사람에게 "다음엔 이렇게 해 봐"를 알려 준다
+    static const std::vector<std::string> kHints[4] = {
+        {
+            "한 줄을 빈칸 없이 채워야 출고된다. 구멍을 만들지 말자.",
+            "막대 모양은 세로로 세워 깊은 틈에 꽂으면 좋다.",
+        },
+        {
+            "▣ 파손주의는 ↓로 천천히 내리자. Space는 금지!",
+            "▤ 냉동이 있는 줄부터 채워서 녹기 전에 출고하자.",
+        },
+        {
+            "▩ 중량 박스는 못 돌린다. 놓을 자리를 먼저 비워 두자.",
+            "반장 순찰 중에 여러 단을 한 번에 지우면 수당이 크다.",
+        },
+        {
+            "시간이 빠듯하다. 막대로 여러 단을 한 번에 지우자.",
+            "Space로 빨리 내리되, ▣ ▩는 ↓로 놓아 감점을 피하자.",
+        },
+    };
+    if (day < 1 || day > kDayCount)
+    {
+        throw std::out_of_range("Script::hintsForDay: 공략이 없는 근무일");
+    }
+    return kHints[day - 1];
 }
 
 void Script::checkLines(const Lines& lines, const std::string& name)
@@ -240,6 +270,19 @@ void Script::validate(int dayCount)
         checkLines(forDay(day, StoryMoment::Start), name + " 시작");
         checkLines(forDay(day, StoryMoment::Clear), name + " 클리어");
         checkLines(forDay(day, StoryMoment::Fail), name + " 실패");
+
+        const std::vector<std::string>& hints = hintsForDay(day);
+        if (hints.empty())
+        {
+            throw std::runtime_error("대사 데이터 오류: " + name + " 공략이 비어 있습니다");
+        }
+        for (const std::string& hint : hints)
+        {
+            if (hint.empty() || TextUtil::displayWidth(hint) > kMaxHintWidth)
+            {
+                throw std::runtime_error("대사 데이터 오류: " + name + " 공략에 빈 줄이나 너무 긴 줄이 있습니다");
+            }
+        }
     }
     checkLines(endingA(), "엔딩 A");
     checkLines(endingB(), "엔딩 B");
