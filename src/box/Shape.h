@@ -15,8 +15,8 @@ enum class ShapeType
     S
 };
 
-const int kShapeCount = 7;
-const int kRotationCount = 4;
+constexpr int kShapeCount = 7;
+constexpr int kRotationCount = 4;
 
 // 모양 데이터(어느 칸을 차지하는지, 원래 색)를 한곳에 모은 클래스. 객체 없이 static 함수로 쓴다.
 // 박스 "종류"(일반·파손주의·냉동)와 "모양"을 따로 둔 이유: 파손주의인 막대, 냉동인 T자처럼

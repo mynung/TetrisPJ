@@ -8,13 +8,11 @@
 #endif
 #include <Windows.h>
 #include <mmsystem.h>   // PlaySoundA
-#ifdef _MSC_VER
-#pragma comment(lib, "winmm.lib")   // PlaySound가 들어 있는 라이브러리. 프로젝트 설정 대신 코드에서 링크한다
-#endif
+// PlaySound가 들어 있는 winmm.lib는 프로젝트 설정(TetrisPJ.vcxproj의 추가 종속성)에서 링크한다
 #endif
 
-SoundManager::SoundManager(std::string folder)
-    : m_folder(std::move(folder))
+SoundManager::SoundManager(const std::string& folder)
+    : m_folder(folder)
 {
     for (std::size_t i = 0; i < kCount; ++i)
     {
@@ -32,8 +30,14 @@ void SoundManager::play(Sfx sfx) const
     }
 #ifdef _WIN32
     // SND_ASYNC: 소리가 끝날 때까지 기다리지 않는다 (게임이 멈추지 않게)
-    // SND_NODEFAULT: 파일을 못 읽으면 윈도우 기본 "띵" 소리 대신 조용히 넘어간다
-    PlaySoundA(pathOf(sfx).c_str(), nullptr, SND_FILENAME | SND_ASYNC | SND_NODEFAULT);
+    // SND_NODEFAULT: 파일을 못 읽으면 윈도우 기본 "띵" 소리 대신 아무것도 하지 않는다
+    // SND_NOSTOP: PlaySound는 한 번에 소리 하나만 낸다. 짧은 소리(메뉴·고정·대사)는 이미 나는 소리를 끊지 않고 양보한다
+    DWORD flags = SND_FILENAME | SND_ASYNC | SND_NODEFAULT;
+    if (sfx == Sfx::Select || sfx == Sfx::Lock || sfx == Sfx::Dialog)
+    {
+        flags |= SND_NOSTOP;
+    }
+    PlaySoundA(pathOf(sfx).c_str(), nullptr, flags);
 #endif
 }
 

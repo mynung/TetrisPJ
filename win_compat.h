@@ -1,7 +1,7 @@
 // ============================================================================
 // win_compat.h
 //  macOS / Linux 터미널에서 Windows 콘솔 API(conio.h, Windows.h)를 흉내내는 헤더.
-//  tetris.cpp 에서 _WIN32 가 아닐 때만 include 됩니다.
+//  InputHandler.cpp·AnsiRenderer.cpp가 _WIN32가 아닐 때만 include한다 (Windows 빌드에는 들어가지 않는다).
 //  - gotoxy / SetColor  -> ANSI 이스케이프 시퀀스
 //  - _kbhit / _getche   -> termios raw 모드 + select
 //  - 방향키(ESC [ A..D) -> Windows 방식(0xE0 + 0x48/0x50/0x4B/0x4D)으로 변환

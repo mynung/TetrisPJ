@@ -36,26 +36,20 @@ LineClearPay PayKeeper::payLines(const std::vector<Board::Row>& rows, int multip
     result.frozenBonus = result.frozenBundles * kFrozenBundleBonus;
 
     m_pay += result.total();
+    m_earned += result.total();
     return result;
 }
 
 int PayKeeper::applyBreak(int multiplier)
 {
     ++m_breaks;
-    int penalty = kBreakPenalty * multiplier;
-    if (penalty > m_pay)
-    {
-        penalty = m_pay;   // 0원 아래로 내려가지 않게
-    }
-    m_pay -= penalty;
+    const int penalty = kBreakPenalty * multiplier;
+    m_pay -= penalty;   // 잠깐 음수가 돼도 된다. 0원 바닥은 pay()가 맞춘다 (순서가 달라도 같은 결과)
+    m_penalty += penalty;
     return penalty;
 }
 
 void PayKeeper::addBonus(int won)
 {
     m_pay += won;
-    if (m_pay < 0)
-    {
-        m_pay = 0;
-    }
 }

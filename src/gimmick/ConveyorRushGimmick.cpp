@@ -24,20 +24,30 @@ void ConveyorRushGimmick::update(int dtMs, GimmickHost& host)
     while (m_elapsedMs >= m_periodMs)
     {
         m_elapsedMs -= m_periodMs;
+        speedUp(host);
+    }
+}
 
-        // 정수 나눗셈이라 소수점은 버려진다 (기획안: ×0.9, 소수점 버림)
-        int faster = host.dropIntervalMs() * 9 / 10;
-        if (faster < kMinIntervalMs)
-        {
-            faster = kMinIntervalMs;
-        }
-        if (faster < host.dropIntervalMs())
-        {
-            host.setDropIntervalMs(faster);
-            ++m_level;
-            host.notify("컨베이어 속도 UP!", Color::Yellow);
-            host.playSound(Sfx::SpeedUp);
-        }
+void ConveyorRushGimmick::triggerNow(GimmickHost& host)
+{
+    m_elapsedMs = 0;
+    speedUp(host);
+}
+
+void ConveyorRushGimmick::speedUp(GimmickHost& host)
+{
+    // 정수 나눗셈이라 소수점은 버려진다 (×0.9, 소수점 버림)
+    int faster = host.dropIntervalMs() * 9 / 10;
+    if (faster < kMinIntervalMs)
+    {
+        faster = kMinIntervalMs;
+    }
+    if (faster < host.dropIntervalMs())
+    {
+        host.setDropIntervalMs(faster);
+        ++m_level;
+        host.notify("컨베이어 속도 UP!", Color::Yellow);
+        host.playSound(Sfx::SpeedUp);
     }
 }
 

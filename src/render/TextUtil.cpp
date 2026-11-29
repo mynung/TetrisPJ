@@ -33,6 +33,11 @@ std::string TextUtil::formatNumber(long long value)
     return isNegative ? "-" + result : result;
 }
 
+std::string TextUtil::won(long long amount)
+{
+    return formatNumber(amount) + "원";
+}
+
 std::string TextUtil::padLeft(const std::string& s, int width)
 {
     const int gap = width - displayWidth(s);

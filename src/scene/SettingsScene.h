@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "MenuCursor.h"
 #include "Scene.h"
 #include "../GameContext.h"
 
@@ -16,5 +17,5 @@ private:
     void toggle();   // 고른 항목을 켜짐 ↔ 꺼짐
 
     GameContext& m_context;
-    int m_cursor = 0;   // 0: 효과음, 1: 시연 모드, 2: 돌아가기
+    MenuCursor m_cursor;   // 0: 효과음, 1: 시연 모드, 2: 돌아가기
 };

@@ -16,7 +16,7 @@ enum class TutorialAction
 class TutorialGuide
 {
 public:
-    static const int kLastTipTimeMs = 5000;   // 마지막 팁은 5초 뒤 사라짐
+    static constexpr int kLastTipTimeMs = 5000;   // 마지막 팁은 5초 뒤 사라짐
 
     // enabled가 false면 아무 팁도 보여주지 않는다. targetLines는 마지막 팁("N단까지 가 보자")에 쓴다
     TutorialGuide(bool enabled, int targetLines);

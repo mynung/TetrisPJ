@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "MenuCursor.h"
 #include "Scene.h"
 #include "../GameContext.h"
 #include "../common/FrameTimer.h"
@@ -15,7 +16,7 @@ public:
     explicit TitleScene(GameContext& context);
 
     void onEnter() override;
-    SceneResult update(InputHandler& input) override;   // ↑↓ 선택, Enter 확인, Esc 종료
+    SceneResult update(InputHandler& input) override;   // ↑↓ 선택, Enter 확인, Esc는 [종료]로 커서만
     void render(Renderer& renderer) const override;
 
 private:
@@ -25,5 +26,5 @@ private:
     GameContext& m_context;
     FrameTimer m_timer;
     int m_elapsedMs = 0;   // 장면에 들어온 뒤 지난 시간 (로고 등장, 컨베이어 움직임)
-    int m_menuIndex = 0;
+    MenuCursor m_menu;
 };
