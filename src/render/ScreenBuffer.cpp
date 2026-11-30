@@ -1,5 +1,7 @@
 ﻿#include "ScreenBuffer.h"
 
+#include <algorithm>   // [14주] std::find
+
 #include <stdexcept>   // std::invalid_argument, std::out_of_range
 
 // ---------------- ScreenCell ----------------
@@ -34,11 +36,6 @@ bool ScreenCell::operator==(const ScreenCell& other) const
     return m_glyph == other.m_glyph && m_color == other.m_color && m_isTail == other.m_isTail;
 }
 
-bool ScreenCell::operator!=(const ScreenCell& other) const
-{
-    return !(*this == other);
-}
-
 // ---------------- ScreenBuffer ----------------
 
 ScreenBuffer::ScreenBuffer(int columns, int rows)
@@ -67,7 +64,7 @@ int ScreenBuffer::getHeight() const
 
 void ScreenBuffer::clear()
 {
-    for (ScreenCell& cell : m_cells)   // 범위 기반 for(02-p39, 12-p16). &로 받아야 원소 자체가 바뀐다
+    for (ScreenCell& cell : m_cells)   // 범위 기반 for: &로 받아야 복사본이 아니라 원소 자체가 바뀐다
     {
         cell = ScreenCell();
     }
@@ -139,6 +136,24 @@ std::size_t ScreenBuffer::glyphBytes(const std::string& text, std::size_t index)
     return bytes;
 }
 
+void ScreenBuffer::setNarrowGlyphs(const std::vector<std::string>& glyphs)
+{
+    m_narrowGlyphs = glyphs;
+}
+
+int ScreenBuffer::columnsAt(const std::string& text, std::size_t index) const
+{
+    const int columns = glyphWidth(text, index);   // 기본 규칙: ASCII 1열, 그 밖 2열
+    if (columns != 2 || m_narrowGlyphs.empty())
+    {
+        return columns;
+    }
+    const std::string glyph = text.substr(index, glyphBytes(text, index));
+    // [14주] find: 처음으로 같은 값이 나오는 자리를 돌려준다. 없으면 end()
+    const bool isNarrow = std::find(m_narrowGlyphs.begin(), m_narrowGlyphs.end(), glyph) != m_narrowGlyphs.end();
+    return isNarrow ? 1 : 2;
+}
+
 int ScreenBuffer::glyphWidth(const std::string& text, std::size_t index)
 {
     if (index >= text.length())
@@ -172,7 +187,7 @@ void ScreenBuffer::putText(Point pos, const std::string& text, Color color)
             continue;
         }
 
-        const int glyphColumns = glyphWidth(text, index);
+        const int glyphColumns = columnsAt(text, index);
         if (x >= m_width)
         {
             break;                          // 오른쪽 밖: 뒤 글자도 모두 밖이다

@@ -8,7 +8,7 @@ class FrameTimer
 {
 public:
     // 한 번에 이보다 많이 지나면 잘라 낸다 (디버거로 멈췄다 와도 박스가 한꺼번에 떨어지지 않게)
-    static const int kMaxStepMs = 100;
+    static constexpr int kMaxStepMs = 100;
 
     // 처음 부르면 0, 그 뒤로는 직전 tick() 이후 지난 시간(ms)
     int tick()

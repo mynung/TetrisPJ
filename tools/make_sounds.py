@@ -1,6 +1,6 @@
 """효과음 12개를 직접 합성해서 assets/sound/에 WAV로 만든다.
 
-외부 음원을 쓰지 않으므로 저작권 걱정이 없다 (보고서: "효과음은 팀이 직접 합성").
+외부 음원을 쓰지 않는다.
 게임은 Windows PlaySound(winmm)로 이 파일들을 재생한다.
 
 실행 (프로젝트 폴더에서):  python3 tools/make_sounds.py

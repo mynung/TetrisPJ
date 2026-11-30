@@ -74,6 +74,11 @@ int TimeLimitCondition::timeLeftMs(const StageProgress& progress) const
     return left > 0 ? left : 0;
 }
 
+int TimeLimitCondition::breakLimit() const
+{
+    return m_inner->breakLimit();
+}
+
 int TimeLimitCondition::clearBonus(const StageProgress& progress) const
 {
     const int secondsLeft = timeLeftMs(progress) / 1000;   // 남은 초 (버림)

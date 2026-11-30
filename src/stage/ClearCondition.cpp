@@ -27,6 +27,11 @@ int ClearCondition::timeLeftMs(const StageProgress& /*progress*/) const
     return 0;
 }
 
+int ClearCondition::breakLimit() const
+{
+    return 0;
+}
+
 int ClearCondition::clearBonus(const StageProgress& /*progress*/) const
 {
     return 0;

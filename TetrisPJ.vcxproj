@@ -29,26 +29,26 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
@@ -77,7 +77,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;WIN32;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
@@ -93,7 +93,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
@@ -109,7 +109,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
@@ -129,7 +129,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
+      <WarningLevel>Level4</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
@@ -177,14 +177,17 @@
     <ClCompile Include="src\scene\EndingScene.cpp" />
     <ClCompile Include="src\scene\FailMenuScene.cpp" />
     <ClCompile Include="src\scene\HelpScene.cpp" />
+    <ClCompile Include="src\scene\MenuCursor.cpp" />
     <ClCompile Include="src\scene\NameInputScene.cpp" />
     <ClCompile Include="src\scene\PlayScene.cpp" />
+    <ClCompile Include="src\scene\PlaySceneDraw.cpp" />
     <ClCompile Include="src\scene\RankingScene.cpp" />
     <ClCompile Include="src\scene\SettingsScene.cpp" />
     <ClCompile Include="src\scene\SettlementScene.cpp" />
     <ClCompile Include="src\scene\StoryScene.cpp" />
     <ClCompile Include="src\scene\TitleScene.cpp" />
     <ClCompile Include="src\sound\SoundManager.cpp" />
+    <ClCompile Include="src\stage\BreakLimitCondition.cpp" />
     <ClCompile Include="src\stage\ClearCondition.cpp" />
     <ClCompile Include="src\stage\LineCountCondition.cpp" />
     <ClCompile Include="src\stage\Stage.cpp" />
@@ -227,6 +230,7 @@
     <ClInclude Include="src\scene\EndingScene.h" />
     <ClInclude Include="src\scene\FailMenuScene.h" />
     <ClInclude Include="src\scene\HelpScene.h" />
+    <ClInclude Include="src\scene\MenuCursor.h" />
     <ClInclude Include="src\scene\NameInputScene.h" />
     <ClInclude Include="src\scene\PlayScene.h" />
     <ClInclude Include="src\scene\RankingScene.h" />
@@ -236,6 +240,7 @@
     <ClInclude Include="src\scene\StoryScene.h" />
     <ClInclude Include="src\scene\TitleScene.h" />
     <ClInclude Include="src\sound\SoundManager.h" />
+    <ClInclude Include="src\stage\BreakLimitCondition.h" />
     <ClInclude Include="src\stage\ClearCondition.h" />
     <ClInclude Include="src\stage\LineCountCondition.h" />
     <ClInclude Include="src\stage\Stage.h" />

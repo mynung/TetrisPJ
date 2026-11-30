@@ -1,20 +1,17 @@
 ﻿#include "TitleScene.h"
 
+#include <array>
 #include <string>
 
-#include "../board/Cell.h"
 #include "../input/InputHandler.h"   // Scene.h는 전방 선언만 하므로, poll()을 부르려면 실제 정의가 필요하다
 #include "../render/Renderer.h"      // drawText()도 마찬가지
-#include "../render/TextUtil.h"
-
-static const int kScreenWidth = 80;
 
 // ---- "상하차" 로고: 박스(■)를 쌓아 만든 글자. '#' = 박스 한 칸 (화면 2열) ----
 // 화면 데이터와 그리는 코드를 분리해 두면 로고만 바꾸기 쉽다.
-static const int kLogoRows = 8;
-static const int kGlyphColumns = 10;
-static const int kGlyphCount = 3;
-static const char* const kLogo[kGlyphCount][kLogoRows] = {
+constexpr int kLogoRows = 8;
+constexpr int kGlyphColumns = 10;
+constexpr int kGlyphCount = 3;
+constexpr const char* kLogo[kGlyphCount][kLogoRows] = {
     {   // 상
         "...#....#.",
         "..#.#...#.",
@@ -46,42 +43,41 @@ static const char* const kLogo[kGlyphCount][kLogoRows] = {
         "........#.",
     },
 };
-static const Color kGlyphColors[kGlyphCount] = {Color::Yellow, Color::DarkYellow, Color::Yellow};
-static const int kGlyphGap = 2;                                   // 글자 사이 칸 수
-static const Point kLogoPos = {6, 3};                             // 로고 폭 (10×3 + 2×2)칸 × 2열 = 68열
-static const int kLineRevealMs = 100;                             // 원본: 로고 한 줄마다 Sleep(100)
+constexpr Color kGlyphColors[kGlyphCount] = {Color::Yellow, Color::DarkYellow, Color::Yellow};
+constexpr int kGlyphGap = 2;                // 글자 사이 칸 수
+constexpr Point kLogoPos = {6, 3};          // 로고 폭 (10×3 + 2×2)칸 × 2열 = 68열
+constexpr int kLineRevealMs = 100;          // 원본: 로고 한 줄마다 Sleep(100)
 
 // ---- 메뉴 ----
-static const char* const kMenuItems[] = {"근무 시작", "게임 설명", "일당 랭킹", "설정", "종료"};
-static const int kMenuCount = 5;
-static const int kMenuX = 35;
-static const int kMenuTop = 13;
+constexpr std::array<const char*, 5> kMenuItems = {"근무 시작", "게임 설명", "일당 랭킹", "설정", "종료"};   // [12주]
+constexpr int kMenuX = 35;
+constexpr int kMenuTop = 13;
 
-// ---- 컨베이어와 트럭 (ASCII만 써서 어떤 터미널에서도 폭이 같다) ----
-static const char* const kTruck[] = {
+// ---- 컨베이어와 트럭 ----
+// 트럭 그림은 ASCII 글자만 써서 어떤 터미널에서도 폭이 같다. 박스는 기호라 drawBlock으로 한 칸(2열)을 채운다
+constexpr std::array<const char*, 5> kTruck = {
     "         _________________",
     "   ____/|                 |",
     "  /  _| |    GREENJOA     |",
     " |__|_|_|_________________|",
     "    (@)       (@)    (@)",
 };
-static const int kTruckLines = 5;
-static const Point kTruckPos = {1, 16};
-static const int kBeltLeft = 28;      // 컨베이어가 트럭 짐칸 문에 닿는 곳
-static const int kBeltRight = 78;
-static const int kBoxRowY = 18;       // 컨베이어 위 박스 줄 (짐칸 안쪽 높이와 같다)
-static const int kBeltY = 19;
-static const int kBeltStepMs = 120;   // 컨베이어가 한 칸 움직이는 시간
-static const int kBoxSpacing = 10;    // 박스 사이 간격 (화면 열)
-static const int kBoxWidth = 4;       // "[■]"
+constexpr Point kTruckPos = {1, 16};
+constexpr int kBeltLeft = 28;      // 컨베이어가 트럭 짐칸 문에 닿는 곳
+constexpr int kBeltRight = 78;
+constexpr int kBoxRowY = 18;       // 컨베이어 위 박스 줄 (짐칸 안쪽 높이와 같다)
+constexpr int kBeltY = 19;
+constexpr int kBeltStepMs = 120;   // 컨베이어가 한 칸 움직이는 시간
+constexpr int kBoxSpacing = 10;    // 박스 사이 간격 (화면 열)
+constexpr int kBoxWidth = 4;       // "[■]"
 
-static void drawCentered(Renderer& renderer, int y, const std::string& text, Color color)
-{
-    renderer.drawText(Point{TextUtil::centerX(text, 0, kScreenWidth), y}, text, color);
-}
+// 벨트 위 박스들: 종류마다 글자·색이 다르다 (일반·파손주의·냉동·중량·일반)
+constexpr std::array<const char*, 5> kBeltGlyphs = {"■", "▣", "▤", "▩", "■"};
+constexpr std::array<Color, 5> kBeltColors = {Color::Yellow, Color::DarkRed, Color::DarkSkyBlue, Color::DarkYellow, Color::Green};
 
 TitleScene::TitleScene(GameContext& context)
     : m_context(context)
+    , m_menu(static_cast<int>(kMenuItems.size()))
 {
 }
 
@@ -96,22 +92,22 @@ SceneResult TitleScene::update(InputHandler& input)
 {
     m_elapsedMs += m_timer.tick();
 
-    // 원본은 로고 출력이 끝난 뒤에만 키를 받았지만, 여기서는 애니메이션 중에도 바로 고를 수 있게 한다.
+    // 원본은 로고 출력이 끝난 뒤에만 키를 받았지만, 여기서는 로고가 나오는 중에도 메뉴를 바로 보여 주고 고를 수 있다.
     for (Command command = input.poll(); command != Command::None; command = input.poll())
     {
         switch (command)
         {
         case Command::Up:
-            m_menuIndex = (m_menuIndex + kMenuCount - 1) % kMenuCount;
-            m_context.sound.play(Sfx::Select);
+            m_menu.moveUp();
+            m_context.sound().play(Sfx::Select);
             break;
         case Command::Down:
-            m_menuIndex = (m_menuIndex + 1) % kMenuCount;
-            m_context.sound.play(Sfx::Select);
+            m_menu.moveDown();
+            m_context.sound().play(Sfx::Select);
             break;
         case Command::Confirm:
-            m_context.sound.play(Sfx::Select);
-            switch (m_menuIndex)
+            m_context.sound().play(Sfx::Select);
+            switch (m_menu.index())   // kMenuItems 순서
             {
             case 0:
                 return SceneResult::Finished;      // 근무 시작 → 근무일 선택
@@ -125,7 +121,10 @@ SceneResult TitleScene::update(InputHandler& input)
                 return SceneResult::Quit;
             }
         case Command::Cancel:
-            return SceneResult::Quit;   // 타이틀에서 Esc = 종료
+            // Esc는 [종료]로 커서만 옮긴다. 다른 화면에서 Esc를 두 번 눌러도 게임이 바로 꺼지지 않게 (Enter를 한 번 더 눌러야 종료)
+            m_menu.select(m_menu.count() - 1);
+            m_context.sound().play(Sfx::Select);
+            break;
         default:
             break;
         }
@@ -135,23 +134,18 @@ SceneResult TitleScene::update(InputHandler& input)
 
 void TitleScene::render(Renderer& renderer) const
 {
-    drawCentered(renderer, 1, "그린조아물류 한빛허브  ·  야간 상하차", Color::Gray);
+    renderer.drawCentered(1, "그린조아물류 한빛허브  ·  야간 상하차", Color::Gray);
     drawLogo(renderer);
     drawConveyor(renderer);
 
-    // 로고가 다 나온 뒤에 메뉴를 보여준다
-    if (m_elapsedMs / kLineRevealMs + 1 < kLogoRows)
+    renderer.drawCentered(11, "[ 내려오는 박스를 트럭에 빈틈없이 쌓아라 ]", Color::White);
+    for (int i = 0; i < m_menu.count(); ++i)
     {
-        return;
-    }
-    drawCentered(renderer, 11, "[ 내려오는 박스를 트럭에 빈틈없이 쌓아라 ]", Color::White);
-    for (int i = 0; i < kMenuCount; ++i)
-    {
-        const bool isSelected = i == m_menuIndex;
-        const std::string item = std::string(isSelected ? "> " : "  ") + kMenuItems[i];
+        const bool isSelected = i == m_menu.index();
+        const std::string item = std::string(isSelected ? "> " : "  ") + kMenuItems[static_cast<std::size_t>(i)];
         renderer.drawText(Point{kMenuX, kMenuTop + i}, item, isSelected ? Color::Yellow : Color::Gray);
     }
-    drawCentered(renderer, 23, "↑↓ 선택    Enter 확인    Esc 종료", Color::DarkGray);
+    renderer.drawCentered(23, "↑↓ 선택    Enter 확인    Esc 종료로 이동", Color::DarkGray);
 }
 
 void TitleScene::drawLogo(Renderer& renderer) const
@@ -193,9 +187,7 @@ void TitleScene::drawConveyor(Renderer& renderer) const
     }
     renderer.drawText(Point{kBeltLeft, kBeltY}, belt, Color::DarkGray);
 
-    // 벨트 위 박스들: 오른쪽에서 들어와 왼쪽 트럭 짐칸으로 들어간다. 종류마다 글자·색이 다르다
-    const CellKind kinds[] = {CellKind::Normal, CellKind::Fragile, CellKind::Frozen, CellKind::Heavy, CellKind::Normal};
-    const Color colors[] = {Color::Yellow, Color::DarkRed, Color::DarkSkyBlue, Color::DarkYellow, Color::Green};
+    // 벨트 위 박스들: 오른쪽에서 들어와 왼쪽 트럭 짐칸으로 들어간다
     const int boxCount = beltLength / kBoxSpacing;
     for (int i = 0; i < boxCount; ++i)
     {
@@ -205,13 +197,14 @@ void TitleScene::drawConveyor(Renderer& renderer) const
         {
             continue;   // 오른쪽 끝에 반쯤 걸친 박스는 그리지 않는다
         }
+        const std::size_t kind = static_cast<std::size_t>(i) % kBeltGlyphs.size();
         renderer.drawText(Point{x, kBoxRowY}, "[", Color::DarkGray);
-        renderer.drawText(Point{x + 1, kBoxRowY}, glyphOf(kinds[i % 5]), colors[i % 5]);
+        renderer.drawBlock(Point{x + 1, kBoxRowY}, kBeltGlyphs[kind], kBeltColors[kind]);
         renderer.drawText(Point{x + 3, kBoxRowY}, "]", Color::DarkGray);
     }
 
-    for (int i = 0; i < kTruckLines; ++i)
+    for (int i = 0; i < static_cast<int>(kTruck.size()); ++i)
     {
-        renderer.drawText(Point{kTruckPos.x, kTruckPos.y + i}, kTruck[i], Color::Gray);
+        renderer.drawText(Point{kTruckPos.x, kTruckPos.y + i}, kTruck[static_cast<std::size_t>(i)], Color::Gray);
     }
 }

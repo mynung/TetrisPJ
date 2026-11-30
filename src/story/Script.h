@@ -29,14 +29,14 @@ enum class StoryMoment
     Fail     // 적재 실패·시간 초과 뒤
 };
 
-// 기획안 "대사 스크립트"를 데이터로 모은 곳 (객체 없이 static 함수로 쓴다).
+// 게임 대사·공략을 데이터로 모은 곳 (객체 없이 static 함수로 쓴다).
 // 대사를 고칠 때는 Script.cpp만 고친다.
-// 장면(StoryScene)은 대사 목록을 받아 보여주기만 하고, 어떤 대사인지는 모른다.
+// 장면(StoryScene)은 대사 목록을 받아 보여 주기만 하고, 어떤 대사인지는 모른다.
 class Script
 {
 public:
-    static const int kMaxLineWidth = 70;   // 대사 창 안쪽 폭 (화면 열 수)
-    static const int kMaxHintWidth = 56;   // 공략 한 줄 폭 (실패 창·엔딩 화면 안쪽)
+    static constexpr int kMaxLineWidth = 70;   // 대사 창 안쪽 폭 (화면 열 수)
+    static constexpr int kMaxHintWidth = 56;   // 공략 한 줄 폭 (실패 창·엔딩 화면 안쪽)
 
     // day일차의 대사. 없는 날짜면 std::out_of_range
     static const std::vector<DialogueLine>& forDay(int day, StoryMoment moment);
@@ -54,6 +54,6 @@ public:
     static void validate(int dayCount);
 
 private:
-    static const int kDayCount = 4;   // 대사가 준비된 근무일 수
+    static constexpr int kDayCount = 4;   // 대사가 준비된 근무일 수
     static void checkLines(const std::vector<DialogueLine>& lines, const std::string& name);
 };

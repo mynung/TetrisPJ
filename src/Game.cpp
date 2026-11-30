@@ -33,27 +33,50 @@ static std::unique_ptr<Renderer> createPlatformRenderer()
 #endif
 }
 
-// 대화 장면 정보 하나 (handleResult에서 자주 써서 짧게)
+// 대화 장면 정보 하나
 static GameFlow storyFlow(int day, StoryKind kind)
 {
     return GameFlow{SceneType::Story, day, kind};
 }
 
-Game::Game()
-    : m_context()
+// 근무일 대사의 종류 → 대사 데이터(Script)가 쓰는 때
+static StoryMoment momentOf(StoryKind kind)
+{
+    switch (kind)
+    {
+    case StoryKind::DayClear:
+        return StoryMoment::Clear;
+    case StoryKind::DayFail:
+        return StoryMoment::Fail;
+    case StoryKind::DayStart:
+    case StoryKind::Ending:
+        break;
+    }
+    return StoryMoment::Start;
+}
+
+Game::Game(const std::string& dataFolder)
+    : m_context(dataFolder)
     , m_renderer(createPlatformRenderer())   // 추상 타입으로 들고, 구체 타입은 createPlatformRenderer 한 곳에서만 정한다
 {
-    changeScene(GameFlow{SceneType::Title, 1});   // 첫 장면도 일반 전환과 같은 경로로 시작 → onEnter가 빠짐없이 불림
+    changeScene(GameFlow{SceneType::Title});   // 첫 장면도 일반 전환과 같은 경로로 시작 → onEnter가 빠짐없이 불림
+}
+
+void Game::prepareConsole()
+{
+#ifdef _WIN32
+    ConsoleRenderer::prepareOutputEncoding();
+#endif
 }
 
 void Game::play()
 {
     while (m_isRunning)
     {
-        // Game은 지금 장면이 Title인지 Play인지 모른다. Scene 인터페이스로만 호출 (다형성)
+        // Game은 지금 장면이 Title인지 Play인지 모른다. Scene의 가상 함수로 부르면 장면마다 자기 update·render가 불린다
         const SceneResult result = m_currentScene->update(m_input);
 
-        // 장면은 매 프레임 자기 화면 전체를 그린다. 실제 콘솔에는 바뀐 칸만 출력된다(더블 버퍼링)
+        // 장면은 매 프레임 자기 화면 전체를 그린다. 실제 콘솔에는 바뀐 칸만 출력된다
         m_renderer->clear();
         m_currentScene->render(*m_renderer);
         m_renderer->present();
@@ -79,36 +102,17 @@ void Game::handleResult(SceneResult result)
         return;
     }
 
-    // 장면 전환 표 (기획안 "장면 흐름"):
-    //   타이틀 ─ 근무 시작 → 근무일 선택 → 시작 대사 → 플레이(설명 페이지부터)
+    // 장면 전환 표:
+    //   타이틀 ─ 근무 시작 → 근무일 선택 → (처음 하는 날이면 시작 대사) → 플레이(근무 안내부터)
     //         ├ 게임 설명 / 일당 랭킹 / 설정 → 타이틀
-    //   플레이 ─ 클리어 → 클리어 대사 → (4일차면 정산, 아니면 근무일 선택)
-    //         └ 실패   → 실패 대사   → [다시 하기 → 플레이 / 근무일 선택]
-    //   근무일 선택의 퇴근하기 → 정산 → 엔딩 대사 → 엔딩 제목 → 이름 입력 → 랭킹 → 타이틀(새 게임)
-    const int day = m_currentFlow.day;
-    const int lastDay = m_context.dayCount();
-
+    //   플레이 ─ 완료 → (처음 완료한 날이면 완료 대사) → 근무일 선택
+    //         └ 실패 → (처음 하는 날이면 실패 대사) → 실패 메뉴 [다시 하기 / 근무일 선택 / 퇴근하기]
+    //   근무일 선택·실패 메뉴의 퇴근하기 → 정산 → 엔딩 대사 → 엔딩 → 이름 입력 → 랭킹 → 타이틀(새 게임)
     switch (m_currentFlow.type)
     {
     case SceneType::Title:
-        if (result == SceneResult::Finished)
-        {
-            changeScene(GameFlow{SceneType::DaySelect});
-        }
-        else if (result == SceneResult::ShowHelp)
-        {
-            changeScene(GameFlow{SceneType::Help});
-        }
-        else if (result == SceneResult::ShowRanking)
-        {
-            changeScene(GameFlow{SceneType::Ranking});
-        }
-        else if (result == SceneResult::ShowSettings)
-        {
-            changeScene(GameFlow{SceneType::Settings});
-        }
+        afterTitle(result);
         break;
-
     case SceneType::Help:
     case SceneType::Settings:
         if (result == SceneResult::Back || result == SceneResult::Finished)
@@ -116,143 +120,225 @@ void Game::handleResult(SceneResult result)
             changeScene(GameFlow{SceneType::Title});
         }
         break;
-
     case SceneType::Ranking:
-        if (result == SceneResult::Finished)
-        {
-            if (m_currentFlow.isAfterWork)
-            {
-                finishRun();
-            }
-            else
-            {
-                changeScene(GameFlow{SceneType::Title});
-            }
-        }
+        afterRanking(result);
         break;
-
     case SceneType::NameInput:
-        if (result == SceneResult::Finished)
-        {
-            GameFlow ranking{SceneType::Ranking};
-            ranking.isAfterWork = true;
-            changeScene(ranking);
-        }
-        else if (result == SceneResult::Back)
-        {
-            finishRun();   // 이름을 남기지 않고 끝냄
-        }
+        afterNameInput(result);
         break;
-
     case SceneType::DaySelect:
-        if (result == SceneResult::Finished)
-        {
-            changeScene(storyFlow(m_context.selectedDay, StoryKind::DayStart));
-        }
-        else if (result == SceneResult::LeaveWork)
-        {
-            changeScene(GameFlow{SceneType::Settlement});
-        }
-        else if (result == SceneResult::Back)
-        {
-            changeScene(GameFlow{SceneType::Title});
-        }
+        afterDaySelect(result);
         break;
-
     case SceneType::Story:
-        if (result != SceneResult::Finished)
-        {
-            break;
-        }
-        switch (m_currentFlow.story)
-        {
-        case StoryKind::DayStart:
-            changeScene(GameFlow{SceneType::Play, day});
-            break;
-        case StoryKind::DayClear:
-            changeScene(day >= lastDay ? GameFlow{SceneType::Settlement} : GameFlow{SceneType::DaySelect});
-            break;
-        case StoryKind::DayFail:
-            changeScene(GameFlow{SceneType::FailMenu, day});
-            break;
-        case StoryKind::Ending:
-            changeScene(GameFlow{SceneType::Ending});
-            break;
-        }
+        afterStory(result);
         break;
-
     case SceneType::Play:
-        if (result == SceneResult::Cleared)
-        {
-            changeScene(storyFlow(day, StoryKind::DayClear));
-        }
-        else if (result == SceneResult::Failed)
-        {
-            changeScene(storyFlow(day, StoryKind::DayFail));
-        }
-        else if (result == SceneResult::Retry)
-        {
-            changeScene(GameFlow{SceneType::Play, day});
-        }
-        else if (result == SceneResult::Back)
-        {
-            changeScene(GameFlow{SceneType::DaySelect});
-        }
+        afterPlay(result);
         break;
-
     case SceneType::FailMenu:
-        if (result == SceneResult::Retry)
-        {
-            changeScene(GameFlow{SceneType::Play, day});
-        }
-        else if (result == SceneResult::Back)
-        {
-            changeScene(GameFlow{SceneType::DaySelect});
-        }
+        afterFailMenu(result);
         break;
-
     case SceneType::Settlement:
         if (result == SceneResult::Finished)
         {
-            changeScene(storyFlow(day, StoryKind::Ending));
+            changeScene(storyFlow(m_currentFlow.day, StoryKind::Ending));
         }
         break;
-
     case SceneType::Ending:
-        if (result == SceneResult::Finished)
-        {
-            // 일당을 받은 날이 있으면 랭킹에 이름을 남기고, 하루도 일하지 않았으면 바로 새 게임
-            if (m_context.totalWage() > 0)
-            {
-                changeScene(GameFlow{SceneType::NameInput});
-            }
-            else
-            {
-                finishRun();
-            }
-        }
+        afterEnding(result);
         break;
+    }
+}
+
+void Game::afterTitle(SceneResult result)
+{
+    if (result == SceneResult::Finished)
+    {
+        changeScene(GameFlow{SceneType::DaySelect});
+    }
+    else if (result == SceneResult::ShowHelp)
+    {
+        changeScene(GameFlow{SceneType::Help});
+    }
+    else if (result == SceneResult::ShowRanking)
+    {
+        changeScene(GameFlow{SceneType::Ranking});
+    }
+    else if (result == SceneResult::ShowSettings)
+    {
+        changeScene(GameFlow{SceneType::Settings});
+    }
+}
+
+void Game::afterDaySelect(SceneResult result)
+{
+    if (result == SceneResult::Finished)
+    {
+        startDay(m_context.selectedDay());
+    }
+    else if (result == SceneResult::LeaveWork)
+    {
+        changeScene(GameFlow{SceneType::Settlement});
+    }
+    else if (result == SceneResult::Back)
+    {
+        changeScene(GameFlow{SceneType::Title});
+    }
+}
+
+void Game::afterStory(SceneResult result)
+{
+    if (result != SceneResult::Finished)
+    {
+        return;
+    }
+    const int day = m_currentFlow.day;
+    switch (m_currentFlow.story)
+    {
+    case StoryKind::DayStart:
+        changeScene(GameFlow{SceneType::Play, day});
+        break;
+    case StoryKind::DayClear:
+        // 4일차를 깨도 근무일 선택으로: 다른 날을 다시 해서 기록을 올리거나 [퇴근하기]로 정산한다 (모두 깼으면 커서가 퇴근하기)
+        changeScene(GameFlow{SceneType::DaySelect});
+        break;
+    case StoryKind::DayFail:
+        changeScene(GameFlow{SceneType::FailMenu, day});
+        break;
+    case StoryKind::Ending:
+        changeScene(GameFlow{SceneType::Ending});
+        break;
+    }
+}
+
+void Game::afterPlay(SceneResult result)
+{
+    const int day = m_currentFlow.day;
+    if (result == SceneResult::Cleared)
+    {
+        if (m_isReplay)
+        {
+            changeScene(GameFlow{SceneType::DaySelect});   // 이미 본 완료 대사는 다시 보여 주지 않는다
+        }
+        else
+        {
+            changeScene(storyFlow(day, StoryKind::DayClear));
+        }
+    }
+    else if (result == SceneResult::Failed)
+    {
+        if (m_isReplay)
+        {
+            changeScene(GameFlow{SceneType::FailMenu, day});
+        }
+        else
+        {
+            changeScene(storyFlow(day, StoryKind::DayFail));
+        }
+    }
+    else if (result == SceneResult::Retry)
+    {
+        changeScene(GameFlow{SceneType::Play, day});
+    }
+    else if (result == SceneResult::Back)
+    {
+        changeScene(GameFlow{SceneType::DaySelect});
+    }
+}
+
+void Game::afterFailMenu(SceneResult result)
+{
+    if (result == SceneResult::Retry)
+    {
+        changeScene(GameFlow{SceneType::Play, m_currentFlow.day});
+    }
+    else if (result == SceneResult::Back)
+    {
+        changeScene(GameFlow{SceneType::DaySelect});
+    }
+    else if (result == SceneResult::LeaveWork)
+    {
+        changeScene(GameFlow{SceneType::Settlement});
+    }
+}
+
+void Game::afterEnding(SceneResult result)
+{
+    if (result != SceneResult::Finished)
+    {
+        return;
+    }
+    // 일당을 받은 날이 있고 시연 판이 아니면 랭킹에 이름을 남긴다. 아니면 바로 새 게임
+    if (m_context.canEnterRanking())
+    {
+        changeScene(GameFlow{SceneType::NameInput});
+    }
+    else
+    {
+        finishRun();
+    }
+}
+
+void Game::afterNameInput(SceneResult result)
+{
+    if (result == SceneResult::Finished)
+    {
+        GameFlow ranking{SceneType::Ranking};
+        ranking.isAfterWork = true;
+        changeScene(ranking);
+    }
+    else if (result == SceneResult::Back)
+    {
+        finishRun();   // 이름을 남기지 않고 끝냄
+    }
+}
+
+void Game::afterRanking(SceneResult result)
+{
+    if (result != SceneResult::Finished)
+    {
+        return;
+    }
+    if (m_currentFlow.isAfterWork)
+    {
+        finishRun();
+    }
+    else
+    {
+        changeScene(GameFlow{SceneType::Title});
+    }
+}
+
+void Game::startDay(int day)
+{
+    m_isReplay = m_context.workLog().day(day).cleared;
+    if (m_isReplay)
+    {
+        changeScene(GameFlow{SceneType::Play, day});   // 이미 완료한 날: 같은 대사를 다시 보지 않고 바로 근무 안내
+    }
+    else
+    {
+        changeScene(storyFlow(day, StoryKind::DayStart));
     }
 }
 
 void Game::finishRun()
 {
-    m_context.workLog.reset();   // 엔딩을 봤으면 다음 게임은 1일차부터
-    m_context.lastRank = -1;
+    m_context.startNewRun();   // 엔딩을 봤으면 다음 게임은 1일차부터
     changeScene(GameFlow{SceneType::Title});
 }
 
 void Game::changeScene(const GameFlow& next)
 {
-    // 새 장면을 "먼저" 만든다.
-    // 생성 중 예외가 나면 기존 장면은 onExit도 안 불리고 그대로 남는다 → 반쯤 바뀐 상태가 생기지 않음.
+    // 새 장면을 먼저 만들고 나서 이전 장면을 정리한다.
+    // 만들다 예외가 나면 이전 장면은 건드리지 않은 채 예외가 main까지 간다.
     std::unique_ptr<Scene> newScene = createScene(next);
 
     if (m_currentScene)
     {
         m_currentScene->onExit();
     }
-    m_currentScene = std::move(newScene);   // 이전 장면은 여기서 unique_ptr가 자동으로 delete (가상 소멸자 덕분에 자식 소멸자까지)
+    m_currentScene = std::move(newScene);   // 이전 장면은 여기서 unique_ptr가 자동으로 지운다 (가상 소멸자라 자식 소멸자까지)
     m_currentFlow = next;
 
     m_input.flush();   // 이전 장면에서 연타한 키가 새 장면으로 넘어오지 않게 버린다
@@ -270,7 +356,7 @@ std::unique_ptr<Scene> Game::createScene(const GameFlow& flow)
     case SceneType::Settings:
         return std::make_unique<SettingsScene>(m_context);
     case SceneType::Ranking:
-        return std::make_unique<RankingScene>(m_context);
+        return std::make_unique<RankingScene>(m_context, flow.isAfterWork);
     case SceneType::NameInput:
         return std::make_unique<NameInputScene>(m_context);
     case SceneType::DaySelect:
@@ -286,17 +372,12 @@ std::unique_ptr<Scene> Game::createScene(const GameFlow& flow)
     case SceneType::Story:
         if (flow.story == StoryKind::Ending)
         {
-            const Ending ending = m_context.workLog.ending();
-            return std::make_unique<StoryScene>(m_context, "엔딩 · " + Script::endingTitle(ending),
-                                                Script::forEnding(ending), 0);   // 0: 엔딩 트럭 그림
+            // 엔딩 이름은 대사가 끝난 뒤 엔딩 화면에서 처음 보여 준다 (제목에서 먼저 알려 주지 않게)
+            const Ending ending = m_context.workLog().ending();
+            return std::make_unique<StoryScene>(m_context, "엔딩", Script::forEnding(ending), 0);   // 0: 엔딩 트럭 그림
         }
-        {
-            const StoryMoment moment = flow.story == StoryKind::DayClear ? StoryMoment::Clear
-                                     : flow.story == StoryKind::DayFail  ? StoryMoment::Fail
-                                                                         : StoryMoment::Start;
-            return std::make_unique<StoryScene>(m_context, m_context.stage(flow.day).title(), Script::forDay(flow.day, moment),
-                                                flow.day);
-        }
+        return std::make_unique<StoryScene>(m_context, m_context.stage(flow.day).title(), Script::forDay(flow.day, momentOf(flow.story)),
+                                            flow.day);
     }
     throw std::logic_error("Game::createScene: 알 수 없는 SceneType");
 }

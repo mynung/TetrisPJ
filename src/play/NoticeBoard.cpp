@@ -11,7 +11,7 @@ void NoticeBoard::post(const std::string& text, Color color)
     // 가장 오래된 것부터 지워서 최근 kMaxShown개만 남긴다
     while (static_cast<int>(m_notices.size()) > kMaxShown)
     {
-        m_notices.erase(m_notices.begin());
+        m_notices.pop_front();
     }
 }
 
@@ -24,7 +24,7 @@ void NoticeBoard::update(int dtMs)
     // 앞쪽(오래된 것)부터 시간이 다 된 알림을 지운다
     while (!m_notices.empty() && m_notices.front().timeLeftMs <= 0)
     {
-        m_notices.erase(m_notices.begin());
+        m_notices.pop_front();
     }
 }
 

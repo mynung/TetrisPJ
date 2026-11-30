@@ -4,51 +4,40 @@
 
 #include "Box.h"
 
-// 박스 종류 비율. 예) {60, 15, 15, 10} → 일반 60%, 파손주의 15%, 냉동 15%, 중량 10%
-struct BoxMix
+// 박스 견본 하나와 나올 비율(%). 예) {냉동 박스 견본, 15} → 15% 확률로 냉동 박스
+struct BoxChance
 {
-    int normal = 100;
-    int fragile = 0;
-    int frozen = 0;
-    int heavy = 0;
-};
-
-// 박스 종류 (BoxFactory가 어떤 클래스로 만들지 고를 때 쓴다)
-enum class BoxKind
-{
-    Normal,
-    Fragile,
-    Frozen,
-    Heavy
+    std::unique_ptr<Box> prototype;   // 견본. 견본의 모양은 쓰지 않는다 (만들 때마다 모양을 새로 뽑는다)
+    int percent = 0;
 };
 
 // 컨베이어에서 다음 박스를 만들어 내는 곳 (원본 make_new_block).
-// 모양과 종류를 따로 뽑는다: 모양은 막대 확률(stick rate)로, 종류는 BoxMix 비율로.
-// 난수는 원본과 같은 rand()를 쓴다 (srand는 게임 시작 때 한 번).
-//
-// 새 박스 종류를 추가할 때: Box를 상속한 클래스 + BoxKind 값 + makeBox의 case + BoxMix 비율 한 칸
+// 모양은 막대 확률로, 종류는 견본 목록의 비율로 따로 뽑는다. 난수는 원본과 같은 rand() (srand는 게임 시작 때 한 번).
+// 종류를 고른 뒤에는 그 견본에게 clone(모양)을 시킨다 → 이 클래스는 어떤 박스 클래스가 있는지 모른다.
+// 새 박스 종류를 넣을 때 이 파일은 고치지 않는다 (스테이지 데이터에 견본 한 줄만 더한다).
 class BoxFactory
 {
 public:
     // stickRate: 막대(I)가 나올 확률(%, 0~100). 막대가 아니면 나머지 6종 중 하나가 균등하게 나온다.
-    // thawMs: 냉동 박스가 녹기까지 걸리는 시간 (0이면 녹지 않음)
-    // 값이 범위 밖이거나 비율·시간이 음수, 비율 합이 0이면 std::invalid_argument
-    BoxFactory(int stickRate, BoxMix mix, int thawMs);
+    // chances: 견본과 비율. unique_ptr는 복사가 안 되므로 목록째 넘겨받는다(std::move).
+    // 막대 확률이 범위 밖이거나, 견본이 비었거나, 비율이 음수거나, 비율 합이 0이면 std::invalid_argument.
+    // 비율이 0인 견본은 버린다 (나오지 않는 박스)
+    BoxFactory(int stickRate, std::vector<BoxChance> chances);
 
-    // 새 박스 하나
+    // 새 박스 하나 (모양·종류 모두 무작위)
     std::unique_ptr<Box> create() const;
 
-    // 이 공장에서 나올 수 있는 종류들 (비율이 0보다 큰 것, BoxKind 순서). 근무 설명 화면에 쓴다
-    std::vector<BoxKind> kinds() const;
+    // 종류를 정해서 하나 (시연 모드의 숫자 키). 모양은 무작위. 없는 번호면 std::out_of_range
+    std::unique_ptr<Box> create(int kindIndex) const;
 
-    // 종류에 맞는 박스 객체를 만든다. 부모 포인터(Box)로 돌려주므로 받는 쪽은 종류를 몰라도 된다.
-    std::unique_ptr<Box> makeBox(BoxKind kind, ShapeType shape) const;
+    // 나올 수 있는 박스 종류 수와 그 견본. 근무 안내·게임 설명이 견본의 이름·설명·글자를 읽는다
+    int kindCount() const { return static_cast<int>(m_chances.size()); }
+    const Box& kind(int index) const;   // 없는 번호면 std::out_of_range
 
 private:
     ShapeType pickShape() const;
-    BoxKind pickKind() const;
 
     int m_stickRate;
-    BoxMix m_mix;
-    int m_thawMs;
+    std::vector<BoxChance> m_chances;   // 비율이 0보다 큰 견본만
+    int m_totalPercent = 0;
 };
