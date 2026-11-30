@@ -106,7 +106,7 @@ void Game::handleResult(SceneResult result)
     //   타이틀 ─ 근무 시작 → 근무일 선택 → (처음 하는 날이면 시작 대사) → 플레이(근무 안내부터)
     //         ├ 게임 설명 / 일당 랭킹 / 설정 → 타이틀
     //   플레이 ─ 완료 → (처음 완료한 날이면 완료 대사) → 근무일 선택
-    //         └ 실패 → (처음 하는 날이면 실패 대사) → 실패 메뉴 [다시 하기 / 근무일 선택 / 퇴근하기]
+    //         └ 실패 → (처음 하는 날의 첫 실패면 실패 대사) → 실패 메뉴 [다시 하기 / 근무일 선택 / 퇴근하기]
     //   근무일 선택·실패 메뉴의 퇴근하기 → 정산 → 엔딩 대사 → 엔딩 → 이름 입력 → 랭킹 → 타이틀(새 게임)
     switch (m_currentFlow.type)
     {
@@ -227,12 +227,14 @@ void Game::afterPlay(SceneResult result)
     }
     else if (result == SceneResult::Failed)
     {
-        if (m_isReplay)
+        // 실패 대사는 그날에 들어와 처음 실패했을 때 한 번만. [다시 하기]로 또 실패하면 바로 실패 메뉴로
+        if (m_isReplay || m_hasShownFailStory)
         {
             changeScene(GameFlow{SceneType::FailMenu, day});
         }
         else
         {
+            m_hasShownFailStory = true;
             changeScene(storyFlow(day, StoryKind::DayFail));
         }
     }
@@ -312,6 +314,7 @@ void Game::afterRanking(SceneResult result)
 void Game::startDay(int day)
 {
     m_isReplay = m_context.workLog().day(day).cleared;
+    m_hasShownFailStory = false;   // 근무일 선택에서 새로 들어올 때마다 처음부터
     if (m_isReplay)
     {
         changeScene(GameFlow{SceneType::Play, day});   // 이미 완료한 날: 같은 대사를 다시 보지 않고 바로 근무 안내
