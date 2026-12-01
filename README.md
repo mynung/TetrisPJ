@@ -55,7 +55,6 @@
 | `src/input`, `src/sound`, `src/common` | 키 입력, 효과음, 시간·공통 타입 |
 | `assets/sound` | 효과음 WAV 12개 (`tools/make_sounds.py`로 직접 합성) |
 | `tests` | 규칙 시험 (`tests/logic_test.cpp`, 화면·키보드 없이 돈다) |
-| `docs` | 기획안 |
 | `tetris.cpp` | 배포된 원본 C 테트리스 (참고용, 빌드에 들어가지 않는다) |
 
 `src/render/AnsiRenderer`와 `win_compat.h`는 macOS·Linux 터미널에서 개발할 때 쓰는 파일이다. Windows 빌드에는 들어가지 않는다.
