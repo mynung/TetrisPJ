@@ -79,6 +79,7 @@ private:
     GameFlow m_currentFlow;    // 지금 장면이 무엇인지 기억한다 (다음 장면을 정할 때 기준)
     bool m_isRunning = true;
     bool m_isReplay = false;   // 지금 근무가 이미 완료한 날을 다시 하는 것인가 (완료·실패 대사를 건너뛴다)
+    bool m_hasShownFailStory = false;   // 근무일 선택에서 들어온 뒤 실패 대사를 이미 봤나 (다시 하기로 또 실패하면 건너뛴다)
 
     static constexpr int kFrameIntervalMs = 15;   // 한 프레임 간격 (원본 Sleep(15))
 };

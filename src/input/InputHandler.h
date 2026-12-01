@@ -8,7 +8,8 @@ class InputHandler
 {
 public:
     // Windows 콘솔의 빠른 편집(QuickEdit: 마우스로 누르면 글자 선택이 시작돼 게임이 멈추는 기능)을 끈다.
-    // 소멸자에서 원래대로 되돌린다. 콘솔 상태를 바꾸므로 복사는 막는다
+    // 소멸자에서 원래대로 되돌리고, Ctrl+C·창 닫기로 끝날 때(소멸자가 안 불림)도 처리기가 되돌린다.
+    // 콘솔 상태를 바꾸므로 복사는 막는다
     InputHandler();
     ~InputHandler();
     InputHandler(const InputHandler& other) = delete;
@@ -34,6 +35,10 @@ public:
     // 값은 원본 tetris.cpp의 _getch와 같다 (Windows에서 이벤트로 읽은 키도 이 값으로 바꿔 넘긴다)
     static Command translate(int code, int extendedCode);
 
+    // 생성자가 저장해 둔 원래 콘솔 입력 모드로 되돌린다 (Windows만, 저장한 적 없으면 아무것도 안 함).
+    // 소멸자와 Ctrl+C·창 닫기 처리기가 함께 쓴다 (처리기는 객체 없이 불리므로 static)
+    static void restoreInputMode();
+
 private:
     static bool isPrefix(int code);   // 값이 두 번 오는 키의 첫 값인가
 
@@ -54,6 +59,8 @@ private:
     char m_lastChar = 0;
     bool m_lastKeyWasNonAscii = false;
     void* m_input = nullptr;                 // 콘솔 입력 핸들. Windows의 HANDLE은 void*라서 헤더에 <Windows.h> 없이 이렇게 둔다
-    unsigned long m_originalInputMode = 0;   // 소멸자에서 되돌릴 콘솔 입력 모드 (Windows의 DWORD)
-    bool m_hasInputMode = false;             // 입력 모드를 읽어 두었나 (콘솔이 아니면 false)
+
+    // 끝날 때 되돌릴 원래 입력 모드. Ctrl+C 처리기(객체 없이 불리는 함수)도 읽어야 해서 static 멤버로 둔다
+    static unsigned long s_originalInputMode;   // Windows의 DWORD
+    static bool s_hasInputMode;                 // 입력 모드를 읽어 두었나 (콘솔이 아니면 false)
 };
