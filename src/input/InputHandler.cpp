@@ -69,20 +69,6 @@ static bool readKeyEvent(HANDLE input, int& code, int& extendedCode, bool& isNon
 }
 #endif
 
-// static 멤버 (클래스 안에서는 선언만 했으므로 여기서 만든다)
-unsigned long InputHandler::s_originalInputMode = 0;
-bool InputHandler::s_hasInputMode = false;
-
-#ifdef _WIN32
-// Ctrl+C·창 닫기로 끝날 때 Windows가 부르는 함수. 소멸자가 불리지 않으므로 여기서 빠른 편집을 되돌린다.
-// FALSE: 다음 처리기(글자 색·커서 되돌리기)와 원래 동작(프로그램 끝내기)을 이어서 하라는 뜻
-static BOOL WINAPI restoreInputOnClose(DWORD)
-{
-    InputHandler::restoreInputMode();
-    return FALSE;
-}
-#endif
-
 InputHandler::InputHandler()
 {
 #ifdef _WIN32
@@ -90,9 +76,8 @@ InputHandler::InputHandler()
     DWORD mode = 0;
     if (GetConsoleMode(m_input, &mode))
     {
-        s_originalInputMode = mode;
-        s_hasInputMode = true;
-        SetConsoleCtrlHandler(restoreInputOnClose, TRUE);
+        m_originalInputMode = mode;
+        m_hasInputMode = true;
         // 빠른 편집(마우스로 누르면 글자 선택이 시작돼 게임이 멈추는 기능)을 끈다. ENABLE_EXTENDED_FLAGS를 함께 줘야 바뀐다
         SetConsoleMode(m_input, (mode | ENABLE_EXTENDED_FLAGS) & ~static_cast<DWORD>(ENABLE_QUICK_EDIT_MODE));
     }
@@ -102,17 +87,9 @@ InputHandler::InputHandler()
 InputHandler::~InputHandler()
 {
 #ifdef _WIN32
-    SetConsoleCtrlHandler(restoreInputOnClose, FALSE);
-#endif
-    restoreInputMode();
-}
-
-void InputHandler::restoreInputMode()
-{
-#ifdef _WIN32
-    if (s_hasInputMode)
+    if (m_hasInputMode)
     {
-        SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), s_originalInputMode);
+        SetConsoleMode(m_input, m_originalInputMode);
     }
 #endif
 }

@@ -301,10 +301,7 @@ void PlayScene::drawHud(Renderer& renderer) const
 
     int y = kHudFirstRowY;
     renderer.drawText(Point{kHudX, y++}, hudRow("기본급", TextUtil::won(m_stage.baseWage())), Color::Gray);
-    // 수당 = 번 돈 - 감점 (조기 완료 수당은 아래 줄에 따로). 0원 아래로는 보이지 않는다 (PayKeeper::pay와 같은 규칙).
-    // pay() - 조기 완료 수당으로 계산하면, 감점이 번 돈보다 많은 판에서 클리어했을 때 "+-500원"이 된다
-    const int netPay = m_pay.earned() - m_pay.penalty();
-    renderer.drawText(Point{kHudX, y++}, hudRow("수당", "+" + TextUtil::won(netPay > 0 ? netPay : 0)), Color::White);
+    renderer.drawText(Point{kHudX, y++}, hudRow("수당", "+" + TextUtil::won(m_pay.pay() - m_awardedBonus)), Color::White);
 
     // 지금 끝내면 받을 조기 완료 수당. 시간이 갈수록 줄어든다 → 빨리 끝낸 사람이 더 번다
     // 판이 끝났으면 실제로 받은 금액 (실패면 0원)

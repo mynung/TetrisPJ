@@ -18,17 +18,16 @@
 constexpr std::array<const char*, 20> kMeasuredGlyphs = {
     "■", "□", "▣", "▤", "▩", "▒", "━", "┃", "┏", "┓", "┗", "┛", "·", "…", "←", "↑", "→", "↓", "▶", "▼"};
 
-// static 멤버 (클래스 안에서는 선언만 했으므로 여기서 만든다). 생성자가 실제 값으로 바꾼다
-unsigned short ConsoleRenderer::s_originalColor = static_cast<unsigned short>(Color::Gray);
-unsigned long ConsoleRenderer::s_originalCursorSize = 25;
-bool ConsoleRenderer::s_originalCursorVisible = true;
-Point ConsoleRenderer::s_bottomLeft = {0, Renderer::kScreenHeight - 1};
-
-// Ctrl+C·창 닫기로 끝날 때 Windows가 따로 부르는 함수. 이때는 소멸자가 불리지 않아서 여기서 콘솔을 되돌린다.
-// 반환값 FALSE: "다 했으니 다음 처리기(입력 모드 되돌리기)와 원래 동작(프로그램 끝내기)을 이어서 하라"는 뜻
+// Ctrl+C·창 닫기로 끝날 때 Windows가 따로 부르는 함수. 이때는 소멸자가 불리지 않아서 여기서 색·커서만 되돌린다.
+// 반환값 FALSE: "다 했으니 원래 하던 대로(프로그램 끝내기) 하라"는 뜻
 static BOOL WINAPI restoreConsoleOnClose(DWORD)
 {
-    ConsoleRenderer::restoreConsole();
+    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    SetConsoleTextAttribute(output, static_cast<WORD>(Color::Gray));
+    CONSOLE_CURSOR_INFO cursor;
+    cursor.dwSize = 25;
+    cursor.bVisible = TRUE;
+    SetConsoleCursorInfo(output, &cursor);
     return FALSE;
 }
 
@@ -37,6 +36,9 @@ ConsoleRenderer::ConsoleRenderer()
     , m_front(kScreenWidth, kScreenHeight)
     , m_output(nullptr)
     , m_origin()
+    , m_originalColor(kDefaultColor)
+    , m_originalCursorSize(25)
+    , m_originalCursorVisible(true)
 {
     // 0. 출력 인코딩을 이 프로그램의 문자열과 맞춘다.
     //    아래 검사에서 예외가 나도 main이 찍는 한글 메시지가 깨지지 않도록 가장 먼저 한다.
@@ -54,13 +56,13 @@ ConsoleRenderer::ConsoleRenderer()
     // 끝내지 않고, present()가 "창을 키워 주세요"를 띄운 채 기다린다 (시작할 때와 플레이 중이 같은 방식)
     fitWindow();
 
-    // 2. 끝날 때 되돌릴 값을 저장한다 (소멸자와 Ctrl+C 처리기가 쓴다)
-    s_originalColor = info.wAttributes;
+    // 2. 소멸자에서 되돌릴 값을 저장한다
+    m_originalColor = info.wAttributes;
     CONSOLE_CURSOR_INFO cursor;
     if (GetConsoleCursorInfo(m_output, &cursor))
     {
-        s_originalCursorSize = cursor.dwSize;
-        s_originalCursorVisible = (cursor.bVisible != FALSE);
+        m_originalCursorSize = cursor.dwSize;
+        m_originalCursorVisible = (cursor.bVisible != FALSE);
     }
 
     // 3. 설정 (여기부터는 예외를 던지지 않는다)
@@ -74,22 +76,16 @@ ConsoleRenderer::ConsoleRenderer()
 ConsoleRenderer::~ConsoleRenderer()
 {
     SetConsoleCtrlHandler(restoreConsoleOnClose, FALSE);
-    restoreConsole();
-}
 
-void ConsoleRenderer::restoreConsole()
-{
-    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
-
-    // 종료 뒤에 나오는 글자(오류 메시지, 셸 프롬프트)가 게임 화면 한가운데 찍히지 않게 커서를 맨 아래 줄로 보낸다
-    const COORD bottom = {static_cast<SHORT>(s_bottomLeft.x), static_cast<SHORT>(s_bottomLeft.y)};
-    SetConsoleCursorPosition(output, bottom);
-    SetConsoleTextAttribute(output, s_originalColor);
+    // 종료 뒤에 나오는 글자(오류 메시지 등)가 게임 화면 한가운데 찍히지 않게 커서를 맨 아래 줄로 보낸다
+    const COORD bottom = {static_cast<SHORT>(m_origin.x), static_cast<SHORT>(m_origin.y + kScreenHeight - 1)};
+    SetConsoleCursorPosition(m_output, bottom);
+    SetConsoleTextAttribute(m_output, m_originalColor);
 
     CONSOLE_CURSOR_INFO cursor;
-    cursor.dwSize = s_originalCursorSize;
-    cursor.bVisible = s_originalCursorVisible ? TRUE : FALSE;
-    SetConsoleCursorInfo(output, &cursor);
+    cursor.dwSize = m_originalCursorSize;
+    cursor.bVisible = m_originalCursorVisible ? TRUE : FALSE;
+    SetConsoleCursorInfo(m_output, &cursor);
 }
 
 void ConsoleRenderer::clear()
@@ -255,7 +251,6 @@ bool ConsoleRenderer::syncWindow()
     m_windowWidth = width;
     m_windowHeight = height;
     m_origin = origin;
-    s_bottomLeft = Point{origin.x, origin.y + kScreenHeight - 1};   // 끝날 때 커서를 보낼 곳도 창을 따라간다
     hideCursor();   // 창 크기를 바꾸면 커서가 다시 보이는 콘솔이 있다
     clearWindow();
     m_front.clear();
@@ -290,7 +285,7 @@ void ConsoleRenderer::clearWindow()
 void ConsoleRenderer::hideCursor()
 {
     CONSOLE_CURSOR_INFO cursor;
-    cursor.dwSize = s_originalCursorSize;
+    cursor.dwSize = m_originalCursorSize;
     cursor.bVisible = FALSE;
     SetConsoleCursorInfo(m_output, &cursor);
 }
@@ -322,7 +317,7 @@ void ConsoleRenderer::measureGlyphs()
             narrow.push_back(text);
         }
     }
-    SetConsoleTextAttribute(m_output, s_originalColor);
+    SetConsoleTextAttribute(m_output, m_originalColor);
     m_back.setNarrowGlyphs(narrow);
     m_front.setNarrowGlyphs(narrow);
 }
