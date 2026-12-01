@@ -5,11 +5,6 @@ HeavyBox::HeavyBox(ShapeType shape)
 {
 }
 
-std::unique_ptr<Box> HeavyBox::clone(ShapeType shape) const
-{
-    return std::make_unique<HeavyBox>(shape);
-}
-
 std::string HeavyBox::kindName() const
 {
     return "중량";
@@ -17,12 +12,12 @@ std::string HeavyBox::kindName() const
 
 std::string HeavyBox::description() const
 {
-    return "돌릴 수 없다. Space로 " + std::to_string(kCrushDistance) + "칸 이상 떨어뜨리면 바로 붙은 박스가 찌그러져 파손";
+    return "회전 불가. Space로 세게 떨어뜨리면 붙어 있는 박스가 파손된다";
 }
 
 Cell HeavyBox::cell() const
 {
-    return Cell{CellKind::Heavy, Color::DarkYellow, "▩"};
+    return Cell{CellKind::Heavy, Color::DarkYellow, 0};
 }
 
 LandingEvent HeavyBox::onHardDrop(int distance)

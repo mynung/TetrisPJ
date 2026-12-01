@@ -20,11 +20,11 @@ struct RankEntry
 class Ranking
 {
 public:
-    static constexpr int kMaxEntries = 10;       // 보여 주고 저장하는 인원
-    static constexpr int kMaxNameLength = 8;     // 이름 최대 글자 수 (영문·숫자)
+    static const int kMaxEntries = 10;       // 보여주고 저장하는 인원
+    static const int kMaxNameLength = 8;     // 이름 최대 글자 수 (영문·숫자)
 
     // filePath의 랭킹을 읽어 온다. 파일이 없으면 빈 랭킹
-    explicit Ranking(const std::string& filePath = "ranking.txt");
+    explicit Ranking(std::string filePath = "ranking.txt");
 
     // 새 기록을 넣고 파일에 저장한다. 들어간 순위(0부터)를 돌려주고, 10위 안에 못 들면 -1.
     // 이름이 isValidName이 아니면 std::invalid_argument

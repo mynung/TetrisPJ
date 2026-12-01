@@ -19,6 +19,7 @@ public:
 
     // 두 칸이 같은가 (글자·색·꼬리 여부가 모두 같을 때). 바뀐 칸을 찾을 때 쓴다
     bool operator==(const ScreenCell& other) const;
+    bool operator!=(const ScreenCell& other) const;
 
 private:
     std::string m_glyph;   // 이 칸에 찍을 글자 하나 (꼬리 칸은 빈 문자열)
@@ -31,7 +32,6 @@ private:
 // 콘솔 API를 쓰지 않으므로 콘솔 창 없이도 테스트할 수 있다.
 //
 // 글자 폭 규칙: ASCII 글자(첫 바이트 0x00~0x7F)는 1열, 그 밖의 글자(한글·■·┏ 등)는 2열.
-// 단, setNarrowGlyphs로 알려 준 기호(콘솔이 1열로 그린다고 잰 것)는 1열로 놓는다.
 class ScreenBuffer
 {
 public:
@@ -45,12 +45,6 @@ public:
     void putText(Point pos, const std::string& text, Color color);      // pos부터 한 줄 쓰기 (규칙은 .cpp 참고)
     const ScreenCell& at(Point pos) const;                            // 화면 밖 좌표면 std::out_of_range
     bool isWideAt(Point pos) const;                                   // pos가 2열 글자의 왼쪽 칸인가
-
-    // 콘솔이 1열로 그린다고 잰 기호들 (ConsoleRenderer가 시작할 때 잰다). 비어 있으면 기본 규칙 그대로
-    void setNarrowGlyphs(const std::vector<std::string>& glyphs);
-
-    // 이 화면에서 text[index] 글자가 차지하는 열 수 (기본 규칙 + setNarrowGlyphs). index가 끝이면 0
-    int columnsAt(const std::string& text, std::size_t index) const;
 
     // 이 프로그램의 문자열이 UTF-8로 컴파일됐는가 ("가"가 3바이트면 UTF-8, 2바이트면 CP949).
     // 프로젝트 설정(/utf-8 옵션)에 따라 정해지므로, 인코딩 설정이 바뀌어도 코드를 고칠 필요가 없다.
@@ -69,5 +63,4 @@ private:
     int m_width;
     int m_height;
     std::vector<ScreenCell> m_cells;        // [12주] (x, y) 칸 = m_cells[y * m_width + x]
-    std::vector<std::string> m_narrowGlyphs;   // 1열로 그려지는 기호들 (한글은 들어가지 않는다)
 };

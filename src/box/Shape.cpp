@@ -4,7 +4,7 @@
 
 // 원본 block[7][4][4][4]를 그림처럼 옮겨 적었다. [모양][회전][줄]. '#' = 박스가 있는 칸
 // 숫자 배열 대신 그림으로 두면 모양이 맞는지 눈으로 바로 확인할 수 있다.
-constexpr const char* kPatterns[kShapeCount][kRotationCount][4] = {
+static const char* const kPatterns[kShapeCount][kRotationCount][4] = {
     // I 막대
     { {"#...", "#...", "#...", "#..."}, {"####", "....", "....", "...."},
       {"#...", "#...", "#...", "#..."}, {"####", "....", "....", "...."} },

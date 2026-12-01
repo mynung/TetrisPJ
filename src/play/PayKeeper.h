@@ -17,10 +17,10 @@ struct LineClearPay
     int total() const { return base + safeBonus + frozenBonus; }
 };
 
-// 오늘 번 수당(원)과 파손 횟수를 기록하는 장부.
+// 오늘 번 수당(원)과 파손 횟수를 기록하는 장부 (기획안 "일당표").
 // 일당 = 기본급(스테이지) + 수당. 점수 대신 처음부터 원 단위로 센다 (상하차 컨셉에 맞게).
-// PlayScene에서 떼어 낸 이유: 수당 규칙은 화면·입력 없이 시험할 수 있어야 하기 때문이다.
-// (조기 완료 단가는 ClearCondition, 기준 시간은 Stage.cpp, 엔딩 기준은 WorkLog.h에 있다)
+// PlayScene에서 떼어 낸 이유: 수당 규칙은 화면·입력 없이 테스트할 수 있어야 하고,
+// 밸런싱 때 이 파일만 보면 되게 하기 위해서다.
 class PayKeeper
 {
 public:
@@ -33,21 +33,16 @@ public:
     // 지운 줄들로 수당을 계산해 더한다. multiplier는 출고 수당에만 곱한다 (보너스는 그대로)
     LineClearPay payLines(const std::vector<Board::Row>& rows, int multiplier);
 
-    // 파손 감점(× multiplier)을 장부에 적고 그 금액을 돌려준다 (늘 규칙 금액: 500원, 순찰 중 1,000원).
-    // 하루 수당 합계만 0원 아래로 내려가지 않는다 → 깨진 순서와 상관없이 일당이 같다
+    // 파손 감점(× multiplier)을 적용하고 실제로 깎인 금액을 돌려준다. 수당은 0원 아래로 내려가지 않는다
     int applyBreak(int multiplier);
 
     // 조기 완료 수당 등 그냥 더하는 금액
     void addBonus(int won);
 
-    int pay() const { return m_pay > 0 ? m_pay : 0; }   // 하루 수당 합계 (0원부터)
-    int earned() const { return m_earned; }               // 출고 수당 + 보너스 (감점·조기 완료는 빼고)
-    int penalty() const { return m_penalty; }             // 오늘 감점 합계
+    int pay() const { return m_pay; }
     int breaks() const { return m_breaks; }
 
 private:
-    int m_pay = 0;       // 번 돈 - 감점 + 조기 완료 (도중에는 음수일 수 있다)
-    int m_earned = 0;
-    int m_penalty = 0;
+    int m_pay = 0;
     int m_breaks = 0;
 };

@@ -1,12 +1,11 @@
 ﻿#include "Ranking.h"
 
-#include <algorithm>   // upper_bound, all_of [14주]
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
 
-Ranking::Ranking(const std::string& filePath)
-    : m_filePath(filePath)
+Ranking::Ranking(std::string filePath)
+    : m_filePath(std::move(filePath))
 {
     load();
 }
@@ -28,16 +27,17 @@ int Ranking::add(const RankEntry& entry)
 
 int Ranking::insertSorted(const RankEntry& entry)
 {
-    // 일당이 많은 순서(내림차순)를 지키는 자리. 같은 일당이면 먼저 들어온 사람이 위 → 같은 값들의 뒤 = upper_bound
-    // [13주] 람다 byWageDesc: 두 기록을 받아 a가 b보다 앞이면(일당이 더 많으면) true를 돌려주는 이름 없는 함수
-    const auto byWageDesc = [](const RankEntry& a, const RankEntry& b) { return a.wage > b.wage; };
-    const auto it = std::upper_bound(m_entries.begin(), m_entries.end(), entry, byWageDesc);
-    const int index = static_cast<int>(it - m_entries.begin());
+    // 일당이 많은 순서를 지키도록 들어갈 자리를 찾는다. 같은 일당이면 먼저 들어온 사람이 위
+    int index = 0;
+    while (index < static_cast<int>(m_entries.size()) && m_entries[index].wage >= entry.wage)
+    {
+        ++index;
+    }
     if (index >= kMaxEntries)
     {
         return -1;   // 10위 밖
     }
-    m_entries.insert(it, entry);
+    m_entries.insert(m_entries.begin() + index, entry);
     if (static_cast<int>(m_entries.size()) > kMaxEntries)
     {
         m_entries.pop_back();
@@ -51,11 +51,16 @@ bool Ranking::isValidName(const std::string& name)
     {
         return false;
     }
-    return std::all_of(name.begin(), name.end(), [](char c) {
+    for (char c : name)
+    {
         const bool isLetter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
         const bool isDigit = c >= '0' && c <= '9';
-        return isLetter || isDigit;
-    });
+        if (!isLetter && !isDigit)
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 char Ranking::endingLetter(Ending ending)
@@ -80,16 +85,8 @@ void Ranking::load()
         return;   // 처음 실행이라 파일이 없다 → 빈 랭킹
     }
     std::string line;
-    bool isFirstLine = true;
     while (std::getline(file, line))
     {
-        // 메모장 같은 편집기가 파일 맨 앞에 붙이는 UTF-8 표시(BOM, 3바이트)는 이름이 아니므로 떼고 읽는다
-        if (isFirstLine && line.compare(0, 3, "\xEF\xBB\xBF") == 0)
-        {
-            line.erase(0, 3);
-        }
-        isFirstLine = false;
-
         RankEntry entry;
         if (parseLine(line, entry))
         {
@@ -118,17 +115,15 @@ bool Ranking::parseLine(const std::string& line, RankEntry& entry)
     std::istringstream in(line);
     std::string name;
     long long wage = 0;
-    std::string endingText;
-    std::string extra;
-    if (!(in >> name >> wage >> endingText) || (in >> extra))
+    char ending = 0;
+    if (!(in >> name >> wage >> ending))
     {
-        return false;   // 칸이 모자라거나, 일당이 숫자가 아니거나, 뒤에 칸이 더 있음
+        return false;   // 칸이 모자라거나 일당이 숫자가 아님
     }
-    if (!isValidName(name) || wage < 0 || endingText.length() != 1)
+    if (!isValidName(name) || wage < 0)
     {
         return false;
     }
-    const char ending = endingText[0];
     if (ending == 'A')
     {
         entry.ending = Ending::A;

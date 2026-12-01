@@ -18,7 +18,7 @@ struct DayResult
     int breaks = 0;   // 파손 횟수 (파손·해동·중량 충격)
 };
 
-// 근무일 하나의 기록. 여러 번 했으면 가장 좋은 판을 남긴다 (클리어한 판 > 실패한 판, 같으면 수당 많은 판, 수당도 같으면 파손 적은 판).
+// 근무일 하나의 기록. 여러 번 했으면 가장 좋은 판을 남긴다 (클리어한 판 > 실패한 판, 같으면 수당 많은 판).
 struct DayRecord
 {
     int attempts = 0;      // 시작한 판 수 (끝까지 간 판 + 처음부터 다시 한 판)
@@ -37,7 +37,7 @@ struct DayRecord
 class WorkLog
 {
 public:
-    static constexpr int kEndingAPay = 100000;      // 엔딩 A 총 수당 기준(원)
+    static constexpr int kEndingAPay = 100000;      // 엔딩 A 총 수당 기준(원) (4주차 밸런싱 때 조정)
     static constexpr int kEndingAMaxBreaks = 6;     // 엔딩 A 총 파손 한도 (해동·중량 충격 포함)
 
     // dayCount가 1보다 작으면 std::invalid_argument
@@ -51,14 +51,13 @@ public:
     // 1일차는 처음부터 열려 있고, 그 뒤는 전날을 클리어해야 열린다
     bool isUnlocked(int day) const;
 
-    // 끝까지 간 판 하나를 기록한다. 그날 기록이 이번 판으로 바뀌었으면 true (결과 창의 '기록 갱신')
-    bool record(int day, const DayResult& result);
+    // 끝까지 간 판 하나를 기록한다
+    void record(int day, const DayResult& result);
 
     // 일시정지 메뉴의 "처음부터": 판 수만 하나 늘린다 (재작업 1회)
     void countRestart(int day);
 
     bool allCleared() const;
-    int playedDays() const;     // 끝까지 간 판이 있는 날 수 (정산서에 나오는 날)
     int totalPay() const;       // 정산서에 나오는 날(played)의 수당 합
     int totalBreaks() const;
     int totalLines() const;

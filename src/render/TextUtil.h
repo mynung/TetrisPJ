@@ -3,8 +3,8 @@
 #include <vector>
 
 // 화면에 글자를 배치할 때 쓰는 계산 도구 모음 (객체를 만들지 않고 쓰는 static 멤버 함수들).
-// 한글은 화면 2열, ASCII는 1열을 차지하므로 정렬은 바이트 수가 아니라 "화면 열 수"로 계산해야 한다.
-// ■·← 같은 기호의 실제 폭은 콘솔마다 달라서, 화면에 그릴 때의 폭은 Renderer::glyphColumns가 따로 잰다.
+// 한글·■ 같은 글자는 화면 2열, ASCII는 1열을 차지하므로(ScreenBuffer와 같은 규칙)
+// 정렬·가운데 맞춤은 바이트 수가 아니라 "화면 열 수"로 계산해야 한다.
 class TextUtil
 {
 public:
@@ -13,9 +13,6 @@ public:
 
     // 1234567 → "1,234,567" (음수도 처리)
     static std::string formatNumber(long long value);
-
-    // 12345 → "12,345원"
-    static std::string won(long long amount);
 
     // 화면 열 수 기준으로 width열이 되도록 왼쪽(padLeft) 또는 오른쪽(padRight)에 공백을 채운다.
     static std::string padLeft(const std::string& s, int width);

@@ -7,7 +7,7 @@
 class TextEffect
 {
 public:
-    static constexpr int kDefaultIntervalMs = 30;   // 기획안: 30ms에 한 글자
+    static const int kDefaultIntervalMs = 30;   // 기획안: 30ms에 한 글자
 
     // intervalMs가 0 이하면 std::invalid_argument
     explicit TextEffect(int intervalMs = kDefaultIntervalMs);

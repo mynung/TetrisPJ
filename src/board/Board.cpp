@@ -1,6 +1,5 @@
 ﻿#include "Board.h"
 
-#include <algorithm>   // all_of [14주]
 #include <stdexcept>
 
 void Board::reset()
@@ -81,7 +80,7 @@ std::vector<int> Board::findFullRows() const
 
 std::vector<Board::Row> Board::clearRows(const std::vector<int>& rows)
 {
-    std::array<bool, kHeight> remove{};   // 지울 줄이면 true [12주]
+    bool remove[kHeight] = {};   // 지울 줄이면 true
     std::vector<Row> removed;
     for (int y : rows)
     {
@@ -186,8 +185,14 @@ int Board::crushAround(const std::vector<Point>& cells)
 
 bool Board::isRowFull(int y) const
 {
-    // [13주] 람다: 칸 하나를 받아 차 있으면 true. all_of는 줄의 모든 칸이 true일 때만 true
-    return std::all_of(m_rows[y].begin(), m_rows[y].end(), [](const Cell& cell) { return !cell.isEmpty(); });
+    for (const Cell& cell : m_rows[y])
+    {
+        if (cell.isEmpty())
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool Board::isInside(Point pos)

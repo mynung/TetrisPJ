@@ -177,17 +177,14 @@
     <ClCompile Include="src\scene\EndingScene.cpp" />
     <ClCompile Include="src\scene\FailMenuScene.cpp" />
     <ClCompile Include="src\scene\HelpScene.cpp" />
-    <ClCompile Include="src\scene\MenuCursor.cpp" />
     <ClCompile Include="src\scene\NameInputScene.cpp" />
     <ClCompile Include="src\scene\PlayScene.cpp" />
-    <ClCompile Include="src\scene\PlaySceneDraw.cpp" />
     <ClCompile Include="src\scene\RankingScene.cpp" />
     <ClCompile Include="src\scene\SettingsScene.cpp" />
     <ClCompile Include="src\scene\SettlementScene.cpp" />
     <ClCompile Include="src\scene\StoryScene.cpp" />
     <ClCompile Include="src\scene\TitleScene.cpp" />
     <ClCompile Include="src\sound\SoundManager.cpp" />
-    <ClCompile Include="src\stage\BreakLimitCondition.cpp" />
     <ClCompile Include="src\stage\ClearCondition.cpp" />
     <ClCompile Include="src\stage\LineCountCondition.cpp" />
     <ClCompile Include="src\stage\Stage.cpp" />
@@ -230,7 +227,6 @@
     <ClInclude Include="src\scene\EndingScene.h" />
     <ClInclude Include="src\scene\FailMenuScene.h" />
     <ClInclude Include="src\scene\HelpScene.h" />
-    <ClInclude Include="src\scene\MenuCursor.h" />
     <ClInclude Include="src\scene\NameInputScene.h" />
     <ClInclude Include="src\scene\PlayScene.h" />
     <ClInclude Include="src\scene\RankingScene.h" />
@@ -240,7 +236,6 @@
     <ClInclude Include="src\scene\StoryScene.h" />
     <ClInclude Include="src\scene\TitleScene.h" />
     <ClInclude Include="src\sound\SoundManager.h" />
-    <ClInclude Include="src\stage\BreakLimitCondition.h" />
     <ClInclude Include="src\stage\ClearCondition.h" />
     <ClInclude Include="src\stage\LineCountCondition.h" />
     <ClInclude Include="src\stage\Stage.h" />

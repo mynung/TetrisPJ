@@ -1,12 +1,11 @@
 ﻿#pragma once
-#include <memory>
 #include <string>
 #include <vector>
 
 #include "Shape.h"
 #include "../board/Cell.h"
 
-// 박스가 바닥에 닿을 때 생긴 사건. PlayScene이 받아서 감점·알림·소리로 처리한다.
+// 박스가 땅에 닿을 때 생긴 사건. PlayScene이 받아서 점수·알림·소리로 처리한다.
 enum class LandingEvent
 {
     None,
@@ -15,9 +14,11 @@ enum class LandingEvent
 };
 
 // 떨어지고 있는 택배 박스 하나 (원본의 block_shape + block_angle).
-// 위치는 PlayScene이 들고, 박스는 모양·회전 상태·종류별 규칙만 안다.
-// 종류(일반·파손주의·냉동·중량)마다 다른 부분은 가상 함수로 둔다.
-// 새 종류 = Box를 상속한 클래스 하나 + 스테이지 데이터(Stage.cpp)에 견본 한 줄. 다른 파일은 고치지 않는다.
+// 위치는 PlayScene이 들고, 박스는 "모양·회전 상태·종류별 규칙"만 안다.
+//
+// 종류(일반·파손주의·냉동·중량)마다 다른 것은 가상 함수로 둔다.
+// 원본은 색을 switch(shape)로 정해서 종류를 늘리려면 여러 곳을 고쳐야 했다.
+// 여기서는 새 종류를 만들 때 Box를 상속한 클래스 하나와 BoxFactory에 한 줄만 추가하면 된다.
 class Box
 {
 public:
@@ -26,7 +27,7 @@ public:
     // unique_ptr<Box>로 자식 박스를 지울 때 자식 소멸자까지 불리도록
     virtual ~Box() = default;
 
-    // 부모 타입으로 복사하면 자식 클래스의 멤버가 빠진 채 복사되므로 막는다. 새 박스는 clone으로 만든다
+    // 부모 타입으로 복사하면 자식 부분이 잘려 나가므로(슬라이싱) 복사를 막는다
     Box(const Box&) = delete;
     Box& operator=(const Box&) = delete;
 
@@ -39,19 +40,15 @@ public:
     // 같은 계산을 다른 회전 상태로 (회전해 볼 때 미리 검사하는 용도)
     std::vector<Point> cellsAt(Point origin, int rotation) const;
 
-    // ---- 박스 종류마다 다른 부분 ----
+    // ---- 박스 종류마다 다른 부분 (다형성) ----
 
-    // 이 박스와 같은 종류·같은 설정의 새 박스를 shape 모양으로 만든다 (견본 복제).
-    // BoxFactory는 스테이지가 준 견본 중 하나를 고른 뒤 이 함수만 부른다 → 어떤 박스 클래스가 있는지 몰라도 된다
-    virtual std::unique_ptr<Box> clone(ShapeType shape) const = 0;
-
-    // 화면에 보여 줄 종류 이름 ("일반", "파손주의", "냉동", "중량")
+    // 화면에 보여줄 종류 이름 ("일반", "파손주의", "냉동", "중량")
     virtual std::string kindName() const = 0;
 
-    // 근무 안내·게임 설명에 보여 줄 한 줄 규칙 ("Space로 2칸 이상 떨어뜨리면 깨진다 ...")
+    // 근무 설명 화면에 보여줄 한 줄 규칙 ("Space로 2칸 이상 떨어뜨리면 깨진다")
     virtual std::string description() const = 0;
 
-    // 이 박스의 칸 (종류 + 색 + 글자). 고정할 때 이 값이 게임판에 남는다
+    // 이 박스의 칸이 게임판·화면에서 어떻게 보이는가 (글자 종류 + 색). 고정할 때도 이 값이 남는다.
     virtual Cell cell() const = 0;
 
     // 하드드롭(Space)으로 distance칸을 한 번에 떨어진 직후 불린다.

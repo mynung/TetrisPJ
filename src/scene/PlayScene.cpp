@@ -1,26 +1,81 @@
 ﻿#include "PlayScene.h"
 
 #include "../input/InputHandler.h"
+#include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
+// ---- 화면 배치 (기획안 "플레이 화면", 원본 ab_x = 5, ab_y = 1) ----
+const int kWallLeft = 5;                                    // 왼쪽 벽 x
+const int kBoardTop = 1;                                    // 게임판 맨 위 줄 y
+const Point kCellOrigin = {kWallLeft + 2, kBoardTop};       // 게임판 (0, 0) 칸의 화면 위치
+const int kWallRight = kWallLeft + 2 + Board::kWidth * 2;   // 오른쪽 벽 x
+const int kFloorY = kBoardTop + Board::kHeight;             // 바닥 줄 y
+const int kBoardInnerWidth = Board::kWidth * 2;             // 벽 안쪽 화면 열 수
+
+const int kHudX = 36;
+const Point kNextFrame = {kHudX, 1};       // 다음 박스 틀 (6칸 × 6줄)
+const Point kNextOrigin = {kHudX + 2, 2};
+const int kHudTitleY = 9;
+const int kHudFirstRowY = 11;              // 기본급, 수당, 조기 완료, 남은 단, 파손, 시간 (11~16줄)
+const int kGimmickY = 17;                  // 기믹마다 한 줄 (17~18줄)
+const int kNoticeTop = 19;
+const int kNoticeBottom = 21;
+const Point kControls = {2, 23};
+const Point kDemoControls = {2, 24};
+const int kHudLabelWidth = 12;
+const int kHudValueWidth = 14;
+const int kResultLabelWidth = 11;
+const int kResultValueWidth = 11;
+
 // ---- 규칙 ----
-constexpr Point kSpawnPosition = {4, -3};   // 가로 5번째 칸, 게임판 위 3칸 밖 (원본 block_start)
+const Point kSpawnPosition = {4, -3};          // 가로 5번째 칸, 게임판 위 3칸 밖 (원본 block_start)
+const int kWallKicks[] = {0, -1, 1, -2, 2};    // 회전 보정: 제자리 → 왼쪽 1칸 → 오른쪽 1칸 (막대만 2칸까지)
+const int kNormalKickCount = 3;
+const int kStickKickCount = 5;
 
-// 회전 보정: 돌린 자리가 막히면 옆으로 밀어서 다시 해 본다. 제자리 → 왼쪽 1칸 → 오른쪽 1칸 (막대는 2칸, 3칸까지)
-// 맨 오른쪽 열에 세운 막대를 눕히려면 왼쪽으로 3칸까지 밀어야 해서 막대만 3칸까지 본다
-constexpr std::array<int, 6> kWallKicks = {0, -1, 1, -2, 2, -3};   // [12주]
-constexpr int kNormalKickCount = 3;
-constexpr int kStickKickCount = static_cast<int>(kWallKicks.size());
+// ---- 연출 시간 (기획안 "연출·사운드", ms) ----
+const int kBreakFlashMs = 300;
+const int kBreakFlashStepMs = 75;
+const int kLineClearMs = 250;
+const int kFinishMs = 500;
+const int kTimeWarningMs = 30000;   // 남은 시간 30초 이하 → 빨간색
+const int kTickSeconds = 10;        // 10초 이하 → 매초 경고음
+const int kThawWarningMs = 10000;   // 냉동 칸이 녹기 10초 전부터 깜빡인다
+const int kThawBlinkMs = 250;
 
-constexpr int kBriefingInputDelayMs = 500;   // 근무 안내가 뜬 뒤 이 시간 동안은 키를 버린다 (대사를 넘기던 연타 막기)
-constexpr int kTickSeconds = 10;             // 남은 시간이 이만큼 이하면 매초 경고음
-constexpr int kResultLabelWidth = 11;
-constexpr int kResultValueWidth = 11;
+const char* const kMenuItems[] = {"계속하기", "처음부터", "근무일 선택"};
+const int kMenuCount = 3;
 
-// 결과 창 한 줄: 이름은 왼쪽, 값은 오른쪽 정렬
+// HUD 한 줄: 이름은 왼쪽 정렬, 값은 오른쪽 정렬해서 숫자 자리를 맞춘다
+static std::string hudRow(const std::string& label, const std::string& value)
+{
+    return TextUtil::padRight(label, kHudLabelWidth) + TextUtil::padLeft(value, kHudValueWidth);
+}
+
 static std::string resultRow(const std::string& label, const std::string& value)
 {
     return TextUtil::padRight(label, kResultLabelWidth) + TextUtil::padLeft(value, kResultValueWidth);
+}
+
+static std::string won(long long amount)
+{
+    return TextUtil::formatNumber(amount) + "원";
+}
+
+// 날짜마다 벽 색이 바뀐다 (원본: 레벨에 따라 외벽 색이 변함, (level % 6) + 1)
+static Color wallColor(int day)
+{
+    return static_cast<Color>((day - 1) % 6 + 1);
+}
+
+// 연출용: 0~durationMs 동안 1~count개로 늘어나는 개수
+static int progressCount(int elapsedMs, int durationMs, int count)
+{
+    if (elapsedMs >= durationMs)
+    {
+        return count;
+    }
+    return elapsedMs * count / durationMs + 1;
 }
 
 PlayScene::PlayScene(GameContext& context, int day)
@@ -31,13 +86,11 @@ PlayScene::PlayScene(GameContext& context, int day)
     , m_briefing(m_stage)
     , m_gimmicks(m_stage.createGimmicks())
     , m_dropIntervalMs(m_stage.dropIntervalMs())
-    , m_menu(static_cast<int>(kMenuItems.size()))
 {
     // 판마다 게임판·수당·속도·기믹이 모두 새로 만들어지므로, 재도전해도 이전 판 상태가 남지 않는다
     // (원본은 init()에서 score를 초기화하지 않아 재시작해도 점수가 누적됐다)
     m_next = m_stage.boxFactory().create();
     spawnNext();
-    m_demoKeys = demoKeyGuide();
 }
 
 void PlayScene::onEnter()
@@ -55,19 +108,19 @@ SceneResult PlayScene::update(InputHandler& input)
 
     switch (m_phase)
     {
-    case PlayPhase::Briefing:
-        return updateBriefing(input, dtMs);
-    case PlayPhase::Playing:
+    case Phase::Briefing:
+        return updateBriefing(input);
+    case Phase::Playing:
         return updatePlaying(input, dtMs);
-    case PlayPhase::Paused:
+    case Phase::Paused:
         return updatePaused(input);
-    case PlayPhase::Menu:
+    case Phase::Menu:
         return updateMenu(input);
-    case PlayPhase::Result:
+    case Phase::Result:
         return updateResult(input);
-    case PlayPhase::Breaking:
-    case PlayPhase::ClearingLines:
-    case PlayPhase::Finishing:
+    case Phase::Breaking:
+    case Phase::ClearingLines:
+    case Phase::Finishing:
         input.flush();   // 연출 중에는 입력을 받지 않는다
         m_notices.update(dtMs);
         advanceEffect(dtMs);
@@ -76,21 +129,14 @@ SceneResult PlayScene::update(InputHandler& input)
     return SceneResult::Ongoing;
 }
 
-SceneResult PlayScene::updateBriefing(InputHandler& input, int dtMs)
+SceneResult PlayScene::updateBriefing(InputHandler& input)
 {
-    // 대사를 넘기며 연타한 Space·Enter가 근무 안내를 그냥 지나가거나 박스를 떨어뜨리지 않게 처음 잠깐은 키를 버린다
-    m_briefingMs += dtMs;
-    if (m_briefingMs < kBriefingInputDelayMs)
-    {
-        input.flush();
-        return SceneResult::Ongoing;
-    }
     for (Command command = input.poll(); command != Command::None; command = input.poll())
     {
-        if (command == Command::Confirm)   // 시작은 Enter로만 (Space는 플레이 중 하드드롭이라 섞지 않는다)
+        if (command == Command::Confirm || command == Command::Drop)
         {
             playSound(Sfx::Select);
-            m_phase = PlayPhase::Playing;
+            m_phase = Phase::Playing;
             return SceneResult::Ongoing;
         }
         if (command == Command::Cancel)
@@ -104,18 +150,13 @@ SceneResult PlayScene::updateBriefing(InputHandler& input, int dtMs)
 
 SceneResult PlayScene::updatePlaying(InputHandler& input, int dtMs)
 {
-    // 1. 쌓인 키를 차례로 처리한다. 도중에 상태가 바뀌면(고정 연출·일시정지·메뉴) 여기서 멈추고,
-    //    남은 키는 바뀐 상태가 받는다 (연출 중이면 버려진다)
+    // 1. 쌓인 키를 모두 처리한다. 도중에 상태가 바뀌면(고정, 일시정지) 남은 키는 다음 프레임으로
     Command command = input.poll();
     while (command != Command::None)
     {
-        if (input.lastChar() != 0)
-        {
-            m_isImeWarning = false;   // 영문 글자가 들어왔다 = 한/영 키가 영문 상태
-        }
         if (command == Command::Pause)
         {
-            m_phase = PlayPhase::Paused;
+            m_phase = Phase::Paused;
             return SceneResult::Ongoing;
         }
         if (command == Command::Cancel)
@@ -123,52 +164,42 @@ SceneResult PlayScene::updatePlaying(InputHandler& input, int dtMs)
             openMenu();
             return SceneResult::Ongoing;
         }
-        if (command == Command::Other)
-        {
-            handleOtherKey(input);
-        }
-        else
-        {
-            handleCommand(command);
-        }
-        if (m_phase != PlayPhase::Playing)
+        handleCommand(command);
+        if (m_phase != Phase::Playing)
         {
             return SceneResult::Ongoing;
         }
         command = input.poll();
     }
 
-    // 2. 게임 시간이 흐른다
+    // 2. 게임 시간이 흐른다 (기믹·알림·튜토리얼·해동·제한 시간)
     m_playTimeMs += dtMs;
-
-    // 3. 시간 제한을 기믹·해동보다 먼저 본다: 시간이 다 된 프레임에 가속 알림이 뜨거나
-    //    시간이 다 된 뒤에 고정된 박스로 목표를 채우는 일이 없게
-    checkConditions();
-    if (m_phase != PlayPhase::Playing)
-    {
-        return SceneResult::Ongoing;
-    }
-
-    // 4. 시간에 따라 움직이는 것들 (기믹·알림·튜토리얼·해동·남은 시간 경고)
     for (auto& gimmick : m_gimmicks)
     {
         gimmick->update(dtMs, *this);   // *this를 GimmickHost로 넘긴다
     }
     m_notices.update(dtMs);
     m_tutorial.update(dtMs);
-    // 같은 프레임에 녹은 칸은 한 번으로 센다 (박스 하나의 칸은 같은 프레임에 녹는다).
-    // 서로 다른 냉동 박스 둘을 한 프레임(약 16ms) 안에 고정하면 같이 녹아 한 번으로 세는 한계가 있다 (매우 드묾)
     if (m_board.updateThaw(dtMs) > 0)
     {
-        applyDamage("냉동 박스 해동!");
+        applyDamage("냉동 박스 해동!");   // 같은 박스의 칸은 같은 프레임에 녹으므로 한 번으로 센다
     }
     warnTimeLeft();
 
-    // 5. 자동 낙하. 낙하 간격이 지나면 한 칸 내린다 (원본: i % speed)
+    // 3. 시간 제한은 줄을 지우지 않아도 판정해야 한다.
+    //    자동 낙하보다 먼저 본다: 시간이 다 된 뒤에 고정된 박스로 목표를 채우는 일이 없게
+    checkConditions();
+    if (m_phase != Phase::Playing)
+    {
+        return SceneResult::Ongoing;
+    }
+
+    // 4. 자동 낙하. 프레임 수가 아니라 실제 시간으로 잰다 (원본: i % speed)
     m_dropTimerMs += dtMs;
     if (m_dropTimerMs >= m_dropIntervalMs)
     {
-        m_dropTimerMs -= m_dropIntervalMs;   // 남은 시간은 버리지 않는다 (한 프레임은 최대 100ms라 두 칸이 한꺼번에 떨어지지 않는다)
+        m_dropTimerMs = 0;
+        // 더 내려갈 수 없는 상태에서 낙하 타이밍이 오면 고정
         if (!tryShift(Point{0, 1}))
         {
             lockCurrent(LandingEvent::None);
@@ -183,7 +214,7 @@ SceneResult PlayScene::updatePaused(InputHandler& input)
     {
         if (command == Command::Pause || command == Command::Confirm)
         {
-            m_phase = PlayPhase::Playing;
+            m_phase = Phase::Playing;
             break;
         }
         if (command == Command::Cancel)
@@ -197,16 +228,17 @@ SceneResult PlayScene::updatePaused(InputHandler& input)
 
 SceneResult PlayScene::updateMenu(InputHandler& input)
 {
-    for (Command command = input.poll(); command != Command::None; command = input.poll())
+    Command command = input.poll();
+    while (command != Command::None)
     {
         switch (command)
         {
         case Command::Up:
-            m_menu.moveUp();
+            m_menuIndex = (m_menuIndex + kMenuCount - 1) % kMenuCount;
             playSound(Sfx::Select);
             break;
         case Command::Down:
-            m_menu.moveDown();
+            m_menuIndex = (m_menuIndex + 1) % kMenuCount;
             playSound(Sfx::Select);
             break;
         case Command::Cancel:
@@ -215,23 +247,21 @@ SceneResult PlayScene::updateMenu(InputHandler& input)
             return SceneResult::Ongoing;
         case Command::Confirm:
             playSound(Sfx::Select);
-            if (m_menu.index() == 1)   // 처음부터
+            if (m_menuIndex == 1)
             {
-                if (m_menuReturnPhase != PlayPhase::Briefing)
-                {
-                    m_context.workLog().countRestart(m_day);   // 처음부터 = 재작업 1회 (시작 전 근무 안내에서 고르면 세지 않는다)
-                }
+                m_context.workLog.countRestart(m_day);   // 처음부터 = 재작업 1회
                 return SceneResult::Retry;
             }
-            if (m_menu.index() == 2)   // 근무일 선택
+            if (m_menuIndex == 2)
             {
-                return SceneResult::Back;   // 이 판은 기록하지 않고 근무일 선택으로
+                return SceneResult::Back;                // 이 판은 기록하지 않고 근무일 선택으로
             }
-            m_phase = m_menuReturnPhase;   // 계속하기
+            m_phase = m_menuReturnPhase;
             return SceneResult::Ongoing;
         default:
             break;
         }
+        command = input.poll();
     }
     return SceneResult::Ongoing;
 }
@@ -251,27 +281,27 @@ SceneResult PlayScene::updateResult(InputHandler& input)
 
 void PlayScene::openMenu()
 {
-    // 근무 안내에서 메뉴를 열었다가 "계속하기"를 고르면 안내로 돌아간다 (아직 시작 전)
-    m_menuReturnPhase = m_phase == PlayPhase::Briefing ? PlayPhase::Briefing : PlayPhase::Playing;
-    m_phase = PlayPhase::Menu;
-    m_menu.select(0);
+    // 설명 페이지에서 메뉴를 열었다가 "계속하기"를 고르면 설명 페이지로 돌아간다 (아직 시작 전)
+    m_menuReturnPhase = m_phase == Phase::Briefing ? Phase::Briefing : Phase::Playing;
+    m_phase = Phase::Menu;
+    m_menuIndex = 0;
 }
 
 void PlayScene::advanceEffect(int dtMs)
 {
     m_effectTimeMs += dtMs;
-    if (m_phase == PlayPhase::Breaking && m_effectTimeMs >= kBreakFlashMs)
+    if (m_phase == Phase::Breaking && m_effectTimeMs >= kBreakFlashMs)
     {
-        m_phase = PlayPhase::Playing;
+        m_phase = Phase::Playing;
         lockCurrent(LandingEvent::None);   // 깜빡임이 끝나면 ▒로 고정
     }
-    else if (m_phase == PlayPhase::ClearingLines && m_effectTimeMs >= kLineClearMs)
+    else if (m_phase == Phase::ClearingLines && m_effectTimeMs >= kLineClearMs)
     {
         finishLineClear();
     }
-    else if (m_phase == PlayPhase::Finishing && m_effectTimeMs >= kFinishMs)
+    else if (m_phase == Phase::Finishing && m_effectTimeMs >= kFinishMs)
     {
-        m_phase = PlayPhase::Result;
+        m_phase = Phase::Result;
     }
 }
 
@@ -301,72 +331,22 @@ void PlayScene::handleCommand(Command command)
         hardDrop();
         break;
     case Command::DemoClear:
-        // 시연용: 남은 목표를 채운 것으로 치고 바로 클리어 (설정에서 시연 모드를 켰을 때만)
-        if (m_context.isDemoMode())
+        // 시연·테스트용: 남은 목표를 채운 것으로 치고 바로 클리어 (설정에서 시연 모드를 켰을 때만)
+        if (m_context.isDemoMode)
         {
             m_clearedLines = m_stage.clearCondition().targetLines();
             startClear();
         }
         break;
     case Command::DemoFail:
-        if (m_context.isDemoMode())
+        if (m_context.isDemoMode)
         {
             startFail("적재 실패");
         }
         break;
     default:
-        break;   // Enter 같은 키는 플레이 중에 쓰지 않는다
+        break;   // Enter·그 밖의 키는 플레이 중에 쓰지 않는다
     }
-}
-
-void PlayScene::handleOtherKey(const InputHandler& input)
-{
-    if (input.lastKeyWasNonAscii())
-    {
-        m_isImeWarning = true;   // 한글 입력 상태에서 영문 키를 눌렀다 (P가 'ㅔ'로 들어온다)
-        return;
-    }
-    const char key = input.lastChar();
-    if (m_context.isDemoMode() && key >= '1' && key <= '9')
-    {
-        useDemoKey(key - '1');
-    }
-}
-
-void PlayScene::useDemoKey(int index)
-{
-    // 시연 모드에서 특수 박스·기믹을 기다리지 않고 바로 보여 주는 키.
-    // 어떤 박스·기믹인지는 몰라도 된다: 박스는 견본에서 만들고, 기믹은 가상 함수 triggerNow를 부른다
-    const BoxFactory& factory = m_stage.boxFactory();
-    if (index < factory.kindCount())
-    {
-        m_next = factory.create(index);
-        notify("[시연] 다음 박스: " + m_next->kindName(), Color::Violet);
-        return;
-    }
-    const int gimmickIndex = index - factory.kindCount();
-    if (gimmickIndex < static_cast<int>(m_gimmicks.size()))
-    {
-        Gimmick& gimmick = *m_gimmicks[static_cast<std::size_t>(gimmickIndex)];
-        notify("[시연] " + gimmick.name(), Color::Violet);
-        gimmick.triggerNow(*this);
-    }
-}
-
-std::string PlayScene::demoKeyGuide() const
-{
-    const BoxFactory& factory = m_stage.boxFactory();
-    std::string guide = "시연 키 ";
-    int key = 1;
-    for (int i = 0; i < factory.kindCount() && key <= 9; ++i, ++key)
-    {
-        guide += "  " + std::to_string(key) + " " + factory.kind(i).kindName();
-    }
-    for (std::size_t i = 0; i < m_gimmicks.size() && key <= 9; ++i, ++key)
-    {
-        guide += "  " + std::to_string(key) + " " + m_gimmicks[i]->name();
-    }
-    return guide;
 }
 
 bool PlayScene::tryShift(Point delta)
@@ -394,10 +374,10 @@ void PlayScene::tryRotate()
     const int nextRotation = ShapeTable::nextRotation(m_current->rotation());
     const int kickCount = m_current->shape() == ShapeType::I ? kStickKickCount : kNormalKickCount;
 
-    // 원본은 벽 근처에서 회전하면 그냥 회전이 안 됐다. 걸리면 옆으로 밀어서 다시 시도한다
+    // 원본은 벽 근처에서 회전하면 그냥 회전이 안 됐다. 겹치면 옆으로 밀어서 다시 시도한다
     for (int i = 0; i < kickCount; ++i)
     {
-        const Point candidate = m_position + Point{kWallKicks[static_cast<std::size_t>(i)], 0};
+        const Point candidate = m_position + Point{kWallKicks[i], 0};
         if (m_board.canPlace(m_current->cellsAt(candidate, nextRotation)))
         {
             m_current->setRotation(nextRotation);
@@ -431,14 +411,12 @@ void PlayScene::hardDrop()
     }
     m_tutorial.onAction(TutorialAction::HardDrop);
 
-    // 박스 종류마다 다른 반응: 파손주의는 깨지고, 중량은 주변을 누른다
-    const Cell before = m_current->cell();
+    // 박스 종류마다 다른 반응 (다형성): 파손주의는 깨지고, 중량은 주변을 누른다
     const LandingEvent event = m_current->onHardDrop(distance);
     if (event == LandingEvent::Broken)
     {
-        m_breakingGlyph = before.glyph;   // 깨지기 전 글자로 깜빡인 뒤 ▒로 고정한다
         applyDamage("파손!");
-        m_phase = PlayPhase::Breaking;
+        m_phase = Phase::Breaking;
         m_effectTimeMs = 0;
         return;
     }
@@ -460,11 +438,10 @@ void PlayScene::lockCurrent(LandingEvent event)
     playSound(Sfx::Lock);
     m_current.reset();
 
-    int crushed = 0;
     if (event == LandingEvent::Crush)
     {
-        // 중량 박스가 세게 떨어짐: 바로 붙은 박스가 찌그러진다 (어느 칸인지는 게임판이 안다)
-        crushed = m_board.crushAround(cells);
+        // 중량 박스가 세게 떨어짐: 바로 붙은 박스들이 찌그러진다 (어느 칸인지는 게임판이 안다)
+        const int crushed = m_board.crushAround(cells);
         if (crushed > 0)
         {
             applyDamage("중량 충격! " + std::to_string(crushed) + "칸 파손");
@@ -474,12 +451,9 @@ void PlayScene::lockCurrent(LandingEvent event)
     m_clearingRows = m_board.findFullRows();
     if (!m_clearingRows.empty())
     {
-        m_phase = PlayPhase::ClearingLines;
+        m_phase = Phase::ClearingLines;
         m_effectTimeMs = 0;
-        if (crushed == 0)
-        {
-            playSound(Sfx::Clear);   // 충격음(파손)이 났으면 출고음으로 덮지 않는다 (PlaySound는 한 번에 소리 하나)
-        }
+        playSound(Sfx::Clear);
         return;
     }
     afterLock();
@@ -489,28 +463,25 @@ void PlayScene::finishLineClear()
 {
     const std::vector<Board::Row> removed = m_board.clearRows(m_clearingRows);
     m_clearingRows.clear();
-    m_phase = PlayPhase::Playing;
+    m_phase = Phase::Playing;
 
     const LineClearPay result = m_pay.payLines(removed, payMultiplier());
     m_clearedLines += result.lines;
 
-    // 알림은 많아야 두 줄: 여러 단 출고 한 줄 + 보너스 한 줄 (알림 자리 3줄 안에서 서로 밀어내지 않게)
     if (result.lines >= 2)
     {
-        notify(std::to_string(result.lines) + "단 동시 출고! +" + TextUtil::won(result.base), Color::White);
+        notify(std::to_string(result.lines) + "단 동시 출고! +" + won(result.base), Color::White);
     }
-    std::string bonus;
     if (result.safeBonus > 0)
     {
-        bonus = "안전 적재 +" + TextUtil::won(result.safeBonus);
+        notify("안전 적재 +" + won(result.safeBonus), Color::Green);
     }
     if (result.frozenBonus > 0)
     {
-        bonus += (bonus.empty() ? "" : " · ") + std::string("냉동 묶음 +") + TextUtil::won(result.frozenBonus);
+        notify("냉동 묶음 출고 +" + won(result.frozenBonus), Color::Green);
     }
-    if (!bonus.empty())
+    if (result.safeBonus > 0 || result.frozenBonus > 0)
     {
-        notify(bonus, Color::Green);
         playSound(Sfx::Bonus);
     }
 
@@ -525,7 +496,7 @@ void PlayScene::finishLineClear()
 void PlayScene::afterLock()
 {
     checkConditions();
-    if (m_phase == PlayPhase::Playing)
+    if (m_phase == Phase::Playing)
     {
         spawnNext();
     }
@@ -539,8 +510,7 @@ void PlayScene::spawnNext()
     m_position = kSpawnPosition;
     m_dropTimerMs = 0;
 
-    // 나올 자리가 이미 막혀 있으면 적재 실패. 나오자마자 게임판 안까지 걸치는 모양(막대)만 여기서 걸리고,
-    // 나머지 모양은 게임판 위(y < 0)에 나오므로 내려오다 천장 위에서 고정될 때 lock이 실패를 알린다
+    // 나올 자리부터 막혀 있으면 더 쌓을 곳이 없다
     if (!m_board.canPlace(m_current->cellsAt(m_position)))
     {
         startFail("적재 실패");
@@ -567,26 +537,24 @@ void PlayScene::startClear()
     const int bonus = m_stage.clearCondition().clearBonus(progress());
     m_pay.addBonus(bonus);
     m_awardedBonus = bonus;
-    m_isNewRecord = m_context.workLog().record(m_day, DayResult{true, m_clearedLines, m_pay.pay(), m_pay.breaks()});
-    m_notices.clear();   // 끝난 판 옆에 지난 알림이 남지 않게
+    m_context.workLog.record(m_day, DayResult{true, m_clearedLines, m_pay.pay(), m_pay.breaks()});
 
     m_isCleared = true;
     m_resultTitle = std::to_string(m_day) + "일차 근무 완료!";
     m_resultLines = resultRows(bonus);
-    m_phase = PlayPhase::Finishing;
+    m_phase = Phase::Finishing;
     m_effectTimeMs = 0;
     playSound(Sfx::StageClear);
 }
 
 void PlayScene::startFail(const std::string& reason)
 {
-    m_isNewRecord = m_context.workLog().record(m_day, DayResult{false, m_clearedLines, m_pay.pay(), m_pay.breaks()});
-    m_notices.clear();   // 끝난 판 옆에 지난 알림이 남지 않게
+    m_context.workLog.record(m_day, DayResult{false, m_clearedLines, m_pay.pay(), m_pay.breaks()});
 
     m_isCleared = false;
     m_resultTitle = reason;
     m_resultLines = resultRows(0);
-    m_phase = PlayPhase::Finishing;
+    m_phase = Phase::Finishing;
     m_effectTimeMs = 0;
     playSound(Sfx::StageFail);
 }
@@ -594,7 +562,7 @@ void PlayScene::startFail(const std::string& reason)
 void PlayScene::applyDamage(const std::string& what)
 {
     const int penalty = m_pay.applyBreak(payMultiplier());
-    notify(what + " -" + TextUtil::won(penalty), Color::Red);
+    notify(what + " -" + won(penalty), Color::Red);
     playSound(Sfx::Break);
 }
 
@@ -605,19 +573,13 @@ std::vector<std::string> PlayScene::resultRows(int bonus) const
     rows.push_back(resultRow("출고", std::to_string(m_clearedLines) + "단"));
     rows.push_back(resultRow("걸린 시간", TextUtil::formatElapsed(m_playTimeMs)));
     rows.push_back(resultRow("파손", std::to_string(m_pay.breaks()) + "회"));
-    rows.push_back(resultRow(m_isCleared ? "기본급" : "기본급 절반", TextUtil::won(baseWage)));
-    rows.push_back(resultRow("출고 수당", "+" + TextUtil::won(m_pay.earned())));   // 출고 + 안전 적재·냉동 묶음 보너스
-    if (m_pay.penalty() > 0)
-    {
-        rows.push_back(resultRow("파손 감점", "-" + TextUtil::won(m_pay.penalty())));
-    }
+    rows.push_back(resultRow(m_isCleared ? "기본급" : "기본급 절반", won(baseWage)));
+    rows.push_back(resultRow("출고 수당", "+" + won(m_pay.pay() - bonus)));
     if (bonus > 0)
     {
-        rows.push_back(resultRow("조기 완료", "+" + TextUtil::won(bonus)));
+        rows.push_back(resultRow("조기 완료", "+" + won(bonus)));
     }
-    const long long best = WorkLog::wage(m_context.workLog().day(m_day), m_stage.baseWage());
-    rows.push_back(resultRow(m_isNewRecord ? "기록" : "최고 기록", m_isNewRecord ? "갱신!" : TextUtil::won(best)));
-    rows.push_back(resultRow("오늘 일당", TextUtil::won(baseWage + m_pay.pay())));   // 마지막 줄 = 강조해서 그린다
+    rows.push_back(resultRow("오늘 일당", won(baseWage + m_pay.pay())));
     return rows;
 }
 
@@ -641,7 +603,6 @@ StageProgress PlayScene::progress() const
     StageProgress now;
     now.clearedLines = m_clearedLines;
     now.elapsedMs = m_playTimeMs;
-    now.breaks = m_pay.breaks();
     return now;
 }
 
@@ -666,7 +627,7 @@ void PlayScene::notify(const std::string& text, Color color)
 
 void PlayScene::playSound(Sfx sfx)
 {
-    m_context.sound().play(sfx);
+    m_context.sound.play(sfx);
 }
 
 int PlayScene::dropIntervalMs() const
@@ -677,4 +638,309 @@ int PlayScene::dropIntervalMs() const
 void PlayScene::setDropIntervalMs(int intervalMs)
 {
     m_dropIntervalMs = intervalMs;
+}
+
+// =====================================================================
+// 그리기
+// =====================================================================
+
+void PlayScene::render(Renderer& renderer) const
+{
+    // 설명 페이지(시작 전·일시정지)는 화면을 거의 다 덮는다. 일시정지 중 게임판을 보며 생각할 수 없게 하는 효과도 있다
+    if (m_phase == Phase::Briefing)
+    {
+        m_briefing.draw(renderer, "Enter 근무 시작    Esc 메뉴");
+        drawControls(renderer);
+        return;
+    }
+    if (m_phase == Phase::Paused)
+    {
+        m_briefing.draw(renderer, "일시정지    P 계속하기    Esc 메뉴");
+        drawControls(renderer);
+        return;
+    }
+
+    drawWalls(renderer);
+    switch (m_phase)
+    {
+    case Phase::Menu:
+        drawMenu(renderer);
+        break;
+    case Phase::ClearingLines:
+        drawStack(renderer);
+        drawLineClearEffect(renderer);
+        break;
+    case Phase::Finishing:
+        drawFinishEffect(renderer);
+        break;
+    case Phase::Result:
+        drawFinishEffect(renderer);
+        drawResult(renderer);
+        break;
+    case Phase::Playing:
+    case Phase::Breaking:
+    case Phase::Briefing:
+    case Phase::Paused:
+        drawStack(renderer);
+        drawFalling(renderer);
+        break;
+    }
+
+    drawNext(renderer);
+    drawHud(renderer);
+    drawNotices(renderer);
+    drawControls(renderer);
+}
+
+void PlayScene::drawControls(Renderer& renderer) const
+{
+    renderer.drawText(kControls, "←→ 이동  ↑ 회전  ↓ 내리기  Space 바로 내리기  P 일시정지  Esc 메뉴", Color::Gray);
+    if (m_context.isDemoMode)
+    {
+        renderer.drawText(kDemoControls, "[시연 모드] C 즉시 클리어   F 즉시 실패", Color::Violet);
+    }
+}
+
+void PlayScene::drawWalls(Renderer& renderer) const
+{
+    const Color color = wallColor(m_day);
+    for (int y = kBoardTop; y < kFloorY; ++y)
+    {
+        renderer.drawText(Point{kWallLeft, y}, "■", color);
+        renderer.drawText(Point{kWallRight, y}, "■", color);
+    }
+    for (int x = kWallLeft; x <= kWallRight; x += 2)
+    {
+        renderer.drawText(Point{x, kFloorY}, "■", color);
+    }
+}
+
+Color PlayScene::stackColor(const Cell& cell) const
+{
+    // 곧 녹는 냉동 칸: 하늘색 ↔ 흰색으로 깜빡여서 "빨리 출고해!"를 알린다
+    if (cell.kind == CellKind::Frozen && cell.thawLeftMs > 0 && cell.thawLeftMs <= kThawWarningMs)
+    {
+        return (m_playTimeMs / kThawBlinkMs) % 2 == 0 ? Color::White : cell.color;
+    }
+    return cell.color;
+}
+
+void PlayScene::drawStack(Renderer& renderer) const
+{
+    for (int y = 0; y < Board::kHeight; ++y)
+    {
+        for (int x = 0; x < Board::kWidth; ++x)
+        {
+            const Cell& cell = m_board.at(Point{x, y});
+            if (!cell.isEmpty())
+            {
+                renderer.drawCell(kCellOrigin, Point{x, y}, glyphOf(cell.kind), stackColor(cell));
+            }
+        }
+    }
+}
+
+void PlayScene::drawFalling(Renderer& renderer) const
+{
+    if (!m_current)
+    {
+        return;
+    }
+    const Cell cell = m_current->cell();
+    std::string glyph = glyphOf(cell.kind);
+    Color color = cell.color;
+    if (m_phase == Phase::Breaking)
+    {
+        // 깨지는 중: ▣가 빨강↔회색으로 두 번 깜빡인 뒤 ▒로 고정된다
+        glyph = glyphOf(CellKind::Fragile);
+        color = (m_effectTimeMs / kBreakFlashStepMs) % 2 == 0 ? Color::Red : Color::DarkGray;
+    }
+    // 게임판 위쪽 밖(y < 0)에 있는 칸은 drawCell이 알아서 그리지 않는다
+    for (const Point& p : m_current->cellsAt(m_position))
+    {
+        renderer.drawCell(kCellOrigin, p, glyph, color);
+    }
+}
+
+void PlayScene::drawLineClearEffect(Renderer& renderer) const
+{
+    // 원본처럼 그 줄을 왼쪽부터 □로 칠한 뒤, 다시 왼쪽부터 빈칸으로 지운다 (여러 줄이면 동시에)
+    const int halfMs = kLineClearMs / 2;
+    const bool isErasing = m_effectTimeMs >= halfMs;
+    const int count = isErasing ? progressCount(m_effectTimeMs - halfMs, halfMs, Board::kWidth)
+                                : progressCount(m_effectTimeMs, halfMs, Board::kWidth);
+    for (int row : m_clearingRows)
+    {
+        for (int x = 0; x < Board::kWidth; ++x)
+        {
+            if (isErasing)
+            {
+                renderer.drawCell(kCellOrigin, Point{x, row}, x < count ? "  " : "□", Color::Blue);
+            }
+            else if (x < count)
+            {
+                renderer.drawCell(kCellOrigin, Point{x, row}, "□", Color::Blue);
+            }
+        }
+    }
+}
+
+void PlayScene::drawFinishEffect(Renderer& renderer) const
+{
+    const int rows = m_phase == Phase::Result ? Board::kHeight : progressCount(m_effectTimeMs, kFinishMs, Board::kHeight);
+    const int firstRow = Board::kHeight - rows;   // 아래에서부터 한 줄씩
+
+    if (m_isCleared)
+    {
+        // 클리어: 게임판을 아래부터 한 줄씩 □로 채운다
+        drawStack(renderer);
+        for (int y = firstRow; y < Board::kHeight; ++y)
+        {
+            for (int x = 0; x < Board::kWidth; ++x)
+            {
+                renderer.drawCell(kCellOrigin, Point{x, y}, "□", Color::White);
+            }
+        }
+        return;
+    }
+
+    // 실패: 쌓인 박스를 아래부터 어두운 회색으로 바꾼다
+    for (int y = 0; y < Board::kHeight; ++y)
+    {
+        for (int x = 0; x < Board::kWidth; ++x)
+        {
+            const Cell& cell = m_board.at(Point{x, y});
+            if (!cell.isEmpty())
+            {
+                renderer.drawCell(kCellOrigin, Point{x, y}, glyphOf(cell.kind), y >= firstRow ? Color::DarkGray : cell.color);
+            }
+        }
+    }
+    if (m_current)
+    {
+        for (const Point& p : m_current->cellsAt(m_position))
+        {
+            renderer.drawCell(kCellOrigin, p, glyphOf(m_current->cell().kind), Color::DarkGray);
+        }
+    }
+}
+
+void PlayScene::drawBoardCentered(Renderer& renderer, int y, const std::string& text, Color color) const
+{
+    renderer.drawText(Point{TextUtil::centerX(text, kCellOrigin.x, kBoardInnerWidth), y}, text, color);
+}
+
+void PlayScene::drawMenu(Renderer& renderer) const
+{
+    renderer.fillRect(kCellOrigin, kBoardInnerWidth, Board::kHeight);
+    drawBoardCentered(renderer, 7, "일시정지 메뉴", Color::White);
+    for (int i = 0; i < kMenuCount; ++i)
+    {
+        const bool isSelected = i == m_menuIndex;
+        const std::string item = std::string(isSelected ? "> " : "  ") + kMenuItems[i];
+        renderer.drawText(Point{kCellOrigin.x + 6, 9 + i * 2}, item, isSelected ? Color::Yellow : Color::Gray);
+    }
+    drawBoardCentered(renderer, 16, "↑↓ 선택  Enter 확인", Color::DarkGray);
+}
+
+void PlayScene::drawResult(Renderer& renderer) const
+{
+    // 게임판 가운데 위에 겹쳐 띄우는 결과 창 (벽까지 덮는 폭)
+    const int height = static_cast<int>(m_resultLines.size()) + 5;
+    const Point frame = {kWallLeft, 5};
+    const int width = kWallRight - kWallLeft + 2;
+    const Color color = m_isCleared ? Color::Yellow : Color::Red;
+    renderer.fillRect(frame, width, height);
+    renderer.drawFrame(frame, width, height, color);
+
+    renderer.drawText(Point{TextUtil::centerX(m_resultTitle, frame.x, width), frame.y + 1}, m_resultTitle, color);
+    int y = frame.y + 2;
+    for (int i = 0; i < static_cast<int>(m_resultLines.size()); ++i)
+    {
+        const bool isTotal = i + 1 == static_cast<int>(m_resultLines.size());   // 마지막 줄 = 오늘 일당
+        renderer.drawText(Point{frame.x + 3, y}, m_resultLines[i], isTotal ? Color::Yellow : Color::White);
+        ++y;
+    }
+    const std::string hint = "Enter 계속";
+    renderer.drawText(Point{TextUtil::centerX(hint, frame.x, width), frame.y + height - 2}, hint, Color::Gray);
+}
+
+void PlayScene::drawNext(Renderer& renderer) const
+{
+    renderer.drawFrame(kNextFrame, 12, 6, Color::Gray);
+    if (!m_next)
+    {
+        return;
+    }
+    const Cell cell = m_next->cell();
+    for (const Point& offset : ShapeTable::cells(m_next->shape(), 0))
+    {
+        renderer.drawCell(kNextOrigin, offset, glyphOf(cell.kind), cell.color);
+    }
+    renderer.drawText(Point{kHudX, 7}, "다음: " + m_next->kindName(), cell.color);
+}
+
+void PlayScene::drawHud(Renderer& renderer) const
+{
+    const StageProgress now = progress();
+    const ClearCondition& condition = m_stage.clearCondition();
+
+    renderer.drawText(Point{kHudX, kHudTitleY}, m_stage.title(), Color::White);
+
+    int y = kHudFirstRowY;
+    renderer.drawText(Point{kHudX, y++}, hudRow("기본급", won(m_stage.baseWage())), Color::Gray);
+    renderer.drawText(Point{kHudX, y++}, hudRow("출고 수당", "+" + won(m_pay.pay() - m_awardedBonus)), Color::White);
+
+    // 지금 끝내면 받을 조기 완료 수당. 시간이 갈수록 줄어든다 → 빨리 끝낸 사람이 더 번다
+    // 판이 끝났으면 실제로 받은 금액 (실패면 0원)
+    const bool isOver = m_phase == Phase::Finishing || m_phase == Phase::Result;
+    const int bonus = isOver ? m_awardedBonus : condition.clearBonus(now);
+    renderer.drawText(Point{kHudX, y++}, hudRow("조기 완료", "+" + won(bonus)), bonus > 0 ? Color::Green : Color::DarkGray);
+
+    const std::string lines = std::to_string(condition.remainingLines(now)) + " / " + std::to_string(condition.targetLines());
+    renderer.drawText(Point{kHudX, y++}, hudRow("남은 단", lines), Color::Gray);
+    renderer.drawText(Point{kHudX, y++}, hudRow("파손", std::to_string(m_pay.breaks()) + "회"),
+                      m_pay.breaks() > 0 ? Color::Red : Color::Gray);
+
+    if (condition.hasTimeLimit())
+    {
+        const int leftMs = condition.timeLeftMs(now);
+        renderer.drawText(Point{kHudX, y++}, hudRow("남은 시간", TextUtil::formatClock(leftMs)),
+                          leftMs <= kTimeWarningMs ? Color::Red : Color::Gray);
+    }
+    else
+    {
+        renderer.drawText(Point{kHudX, y++}, hudRow("근무 시간", TextUtil::formatElapsed(m_playTimeMs)), Color::Gray);
+    }
+
+    // 기믹마다 한 줄씩 (컨베이어 속도 → 17줄, 반장 → 18줄)
+    y = kGimmickY;
+    for (const auto& gimmick : m_gimmicks)
+    {
+        const HudLine line = gimmick->hudLine();
+        if (!line.text.empty())
+        {
+            renderer.drawText(Point{kHudX, y}, line.text, line.color);
+        }
+        ++y;
+    }
+}
+
+void PlayScene::drawNotices(Renderer& renderer) const
+{
+    int y = kNoticeTop;
+    const std::string tip = m_tutorial.currentTip();
+    if (!tip.empty())
+    {
+        renderer.drawText(Point{kHudX, y++}, "[오 선배]", Color::Green);
+        renderer.drawText(Point{kHudX, y++}, tip, Color::White);
+    }
+    for (const Notice& notice : m_notices.notices())
+    {
+        if (y > kNoticeBottom)
+        {
+            break;
+        }
+        renderer.drawText(Point{kHudX, y++}, notice.text, notice.color);
+    }
 }

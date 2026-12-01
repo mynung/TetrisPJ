@@ -3,36 +3,35 @@
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-constexpr Point kFrame = {2, 0};
-constexpr int kFrameWidth = 76;
-constexpr int kFrameHeight = 23;
-constexpr int kLabelX = 6;                // "목표", "기본급" 같은 이름
-constexpr int kValueX = 18;               // 그 값
-constexpr int kNameX = 9;                 // 박스·기믹 이름
-constexpr int kTextX = 26;                // 박스·기믹 설명
-constexpr int kTextWidth = 48;            // 설명 한 줄 폭 (창 오른쪽 벽 안쪽까지)
-constexpr int kLastLineY = kFrame.y + kFrameHeight - 4;   // 내용은 이 줄까지 (그 아래는 빈 줄과 안내 줄)
+static const Point kFrame = {2, 0};
+static const int kFrameWidth = 76;
+static const int kFrameHeight = 23;
+static const int kLabelX = 6;                // "목표", "기본급" 같은 이름
+static const int kValueX = 18;               // 그 값
+static const int kNameX = 9;                 // 박스·기믹 이름
+static const int kTextX = 26;                // 박스·기믹 설명
+static const int kTextWidth = 48;            // 설명 한 줄 폭 (창 오른쪽 벽 안쪽까지)
 
 StageBriefing::StageBriefing(const Stage& stage)
     : m_stage(stage)
 {
-    // 오늘 나올 수 있는 박스의 견본에게 스스로 설명하게 한다
+    // 오늘 나올 수 있는 박스를 하나씩 만들어서 스스로 설명하게 한다
     const BoxFactory& factory = stage.boxFactory();
-    for (int i = 0; i < factory.kindCount(); ++i)
+    for (BoxKind kind : factory.kinds())
     {
-        const Box& sample = factory.kind(i);
-        const Cell cell = sample.cell();
-        BriefingBoxLine line;
-        line.glyph = cell.glyph;
+        const std::unique_ptr<Box> sample = factory.makeBox(kind, ShapeType::T);
+        const Cell cell = sample->cell();
+        BoxLine line;
+        line.glyph = glyphOf(cell.kind);
         line.color = cell.color;
-        line.name = sample.kindName();
-        line.description = TextUtil::wrap(sample.description(), kTextWidth);
+        line.name = sample->kindName();
+        line.description = TextUtil::wrap(sample->description(), kTextWidth);
         m_boxes.push_back(line);
     }
 
     for (const auto& gimmick : stage.gimmicks())
     {
-        BriefingGimmickLine line;
+        GimmickLine line;
         line.name = gimmick->name();
         line.description = TextUtil::wrap(gimmick->description(), kTextWidth);
         m_gimmicks.push_back(line);
@@ -45,7 +44,9 @@ void StageBriefing::draw(Renderer& renderer, const std::string& footer) const
 
     renderer.fillRect(kFrame, kFrameWidth, kFrameHeight);
     renderer.drawFrame(kFrame, kFrameWidth, kFrameHeight, Color::Yellow);
-    renderer.drawCentered(kFrame.x, kFrameWidth, 1, "[ " + m_stage.title() + " ]  근무 안내", Color::Yellow);
+
+    const std::string title = "[ " + m_stage.title() + " ]  근무 안내";
+    renderer.drawText(Point{TextUtil::centerX(title, kFrame.x, kFrameWidth), 1}, title, Color::Yellow);
 
     int y = 3;
     renderer.drawText(Point{kLabelX, y}, "목표", Color::Gray);
@@ -59,37 +60,19 @@ void StageBriefing::draw(Renderer& renderer, const std::string& footer) const
         ++y;
     }
     renderer.drawText(Point{kLabelX, y}, "기본급", Color::Gray);
-    renderer.drawText(Point{kValueX, y}, TextUtil::won(m_stage.baseWage()) + " (실패하면 절반) + 출고 수당", Color::White);
+    renderer.drawText(Point{kValueX, y}, TextUtil::formatNumber(m_stage.baseWage()) + "원 (실패하면 절반) + 출고 수당", Color::White);
     y += 2;
-
-    // 박스·기믹 설명이 다 들어갈 자리가 있나: 제목 2줄 + 빈 줄 1 + 설명 줄들
-    int needed = 3;
-    for (const BriefingBoxLine& box : m_boxes)
-    {
-        needed += static_cast<int>(box.description.size());
-    }
-    int gimmickLines = 0;
-    for (const BriefingGimmickLine& gimmick : m_gimmicks)
-    {
-        gimmickLines += static_cast<int>(gimmick.description.size());
-    }
-    needed += gimmickLines > 0 ? gimmickLines : 1;
-    const bool isCompact = y + needed - 1 > kLastLineY;   // 모자라면 설명을 첫 줄만
 
     renderer.drawText(Point{kLabelX, y}, "오늘 나오는 박스", Color::White);
     ++y;
-    for (const BriefingBoxLine& box : m_boxes)
+    for (const BoxLine& box : m_boxes)
     {
-        renderer.drawBlock(Point{kNameX, y}, box.glyph, box.color);
+        renderer.drawText(Point{kNameX, y}, box.glyph, box.color);
         renderer.drawText(Point{kNameX + 3, y}, box.name, Color::White);
         for (const std::string& text : box.description)
         {
             renderer.drawText(Point{kTextX, y}, text, Color::Gray);
             ++y;
-            if (isCompact)
-            {
-                break;
-            }
         }
     }
     ++y;
@@ -101,19 +84,15 @@ void StageBriefing::draw(Renderer& renderer, const std::string& footer) const
         const std::string none = m_stage.hasTutorial() ? "없음. 오 선배가 옆에서 조작을 알려 준다" : "없음";
         renderer.drawText(Point{kNameX, y}, none, Color::Gray);
     }
-    for (const BriefingGimmickLine& gimmick : m_gimmicks)
+    for (const GimmickLine& gimmick : m_gimmicks)
     {
         renderer.drawText(Point{kNameX, y}, gimmick.name, Color::Yellow);
         for (const std::string& text : gimmick.description)
         {
             renderer.drawText(Point{kTextX, y}, text, Color::Gray);
             ++y;
-            if (isCompact)
-            {
-                break;
-            }
         }
     }
 
-    renderer.drawCentered(kFrame.x, kFrameWidth, kFrame.y + kFrameHeight - 2, footer, Color::White);
+    renderer.drawText(Point{TextUtil::centerX(footer, kFrame.x, kFrameWidth), kFrame.y + kFrameHeight - 2}, footer, Color::White);
 }

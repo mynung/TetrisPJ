@@ -126,16 +126,10 @@
     <ClCompile Include="src\scene\HelpScene.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
-    <ClCompile Include="src\scene\MenuCursor.cpp">
-      <Filter>src\scene</Filter>
-    </ClCompile>
     <ClCompile Include="src\scene\NameInputScene.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
     <ClCompile Include="src\scene\PlayScene.cpp">
-      <Filter>src\scene</Filter>
-    </ClCompile>
-    <ClCompile Include="src\scene\PlaySceneDraw.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
     <ClCompile Include="src\scene\RankingScene.cpp">
@@ -155,9 +149,6 @@
     </ClCompile>
     <ClCompile Include="src\sound\SoundManager.cpp">
       <Filter>src\sound</Filter>
-    </ClCompile>
-    <ClCompile Include="src\stage\BreakLimitCondition.cpp">
-      <Filter>src\stage</Filter>
     </ClCompile>
     <ClCompile Include="src\stage\ClearCondition.cpp">
       <Filter>src\stage</Filter>
@@ -281,9 +272,6 @@
     <ClInclude Include="src\scene\HelpScene.h">
       <Filter>src\scene</Filter>
     </ClInclude>
-    <ClInclude Include="src\scene\MenuCursor.h">
-      <Filter>src\scene</Filter>
-    </ClInclude>
     <ClInclude Include="src\scene\NameInputScene.h">
       <Filter>src\scene</Filter>
     </ClInclude>
@@ -310,9 +298,6 @@
     </ClInclude>
     <ClInclude Include="src\sound\SoundManager.h">
       <Filter>src\sound</Filter>
-    </ClInclude>
-    <ClInclude Include="src\stage\BreakLimitCondition.h">
-      <Filter>src\stage</Filter>
     </ClInclude>
     <ClInclude Include="src\stage\ClearCondition.h">
       <Filter>src\stage</Filter>

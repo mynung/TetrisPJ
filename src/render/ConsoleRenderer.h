@@ -10,14 +10,13 @@
 // present()가 m_front(지금 콘솔에 보이는 화면)와 비교해서 바뀐 칸만 콘솔에 출력한다.
 // → 장면이 같은 내용을 다시 그려도 콘솔에는 아무것도 나가지 않으므로 화면이 깜빡이지 않는다.
 //
-// 글자 색·커서는 생성자에서 바꾸고 소멸자에서 되돌린다. 창·버퍼 크기는 키우기만 하고 되돌리지 않는다.
+// 콘솔 설정은 생성자에서 바꾸고 소멸자에서 되돌린다.
 // 예외 때문에 프로그램이 중간에 끝나도 소멸자는 불리므로 글자 색·커서가 원래대로 돌아온다.
-// Ctrl+C·창 닫기로 끝나 소멸자가 불리지 않을 때도 색·커서를 되돌리는 처리기를 등록해 둔다.
 class ConsoleRenderer : public Renderer
 {
 public:
-    // 출력 인코딩 설정 → 창이 작으면 키워 보기 → 기호 폭 재기 → 커서 숨김 → 화면 지우기.
-    // 콘솔 창이 아니면 std::runtime_error. 창을 키우지 못하면 present()가 안내를 띄우고 커질 때까지 기다린다
+    // 출력 인코딩 설정 → 창 크기 확인(80×25 이상) → 커서 숨김 → 화면 지우기.
+    // 콘솔 창이 아니거나 창을 80×25 이상으로 만들 수 없으면 std::runtime_error
     ConsoleRenderer();
 
     // 글자 색과 커서를 원래대로 되돌린다.
@@ -31,10 +30,6 @@ public:
     void clear() override;
     void drawText(Point pos, const std::string& text, Color color) override;
     void present() override;
-    int glyphColumns(const std::string& text) const override;   // 시작할 때 잰 실제 폭
-
-    // 콘솔 출력 인코딩(코드 페이지)을 이 프로그램의 문자열에 맞춘다. 게임 화면을 만들기 전에 main도 부른다
-    static void prepareOutputEncoding();
 
 private:
     static unsigned int getTargetCodePage();            // 문자열 인코딩에 맞는 콘솔 코드 페이지 (UTF-8: 65001, CP949: 949)
@@ -42,11 +37,10 @@ private:
     bool syncWindow();                                  // 창 크기·위치가 바뀌었으면 화면을 비우고 전체를 다시 그리게 한다. 80×25 이상이면 true
     void clearWindow();                                 // 지금 보이는 창 전체를 빈칸으로 만든다
     void hideCursor();
-    void measureGlyphs();                               // 게임이 쓰는 기호가 이 콘솔에서 몇 열로 그려지는지 잰다
     void writeAt(Point pos, const std::string& text);   // 콘솔의 pos 위치에 text를 바로 출력한다
 
     static constexpr unsigned short kDefaultColor = static_cast<unsigned short>(Color::Gray);   // 검은 바탕에 회색 글자
-    static constexpr int kResizeWaitMs = 100;               // 창이 작을 때 다시 확인하는 간격
+    static const int kResizeWaitMs = 100;               // 창이 작을 때 다시 확인하는 간격
 
     ScreenBuffer m_back;                   // 이번 프레임에 그리는 중인 화면
     ScreenBuffer m_front;                  // 지금 콘솔에 보이는 화면

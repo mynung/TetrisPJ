@@ -5,11 +5,6 @@ NormalBox::NormalBox(ShapeType shape)
 {
 }
 
-std::unique_ptr<Box> NormalBox::clone(ShapeType shape) const
-{
-    return std::make_unique<NormalBox>(shape);
-}
-
 std::string NormalBox::kindName() const
 {
     return "일반";
@@ -22,5 +17,5 @@ std::string NormalBox::description() const
 
 Cell NormalBox::cell() const
 {
-    return Cell{CellKind::Normal, ShapeTable::color(shape()), "■"};
+    return Cell{CellKind::Normal, ShapeTable::color(shape())};
 }

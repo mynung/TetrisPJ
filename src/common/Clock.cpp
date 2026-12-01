@@ -1,15 +1,7 @@
 ﻿#include "Clock.h"
 
 #include <chrono>
-
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX       // <Windows.h>의 min·max 매크로가 std::min·std::max를 깨뜨리지 않게
-#endif
-#include <Windows.h>   // Sleep
-#else
-#include <unistd.h>    // usleep (macOS·Linux에서 같은 일을 하는 함수)
-#endif
+#include <thread>
 
 long long Clock::nowMs()
 {
@@ -21,9 +13,5 @@ long long Clock::nowMs()
 
 void Clock::sleepMs(int ms)
 {
-#ifdef _WIN32
-    Sleep(static_cast<DWORD>(ms));   // Windows API: ms 동안 이 프로그램을 멈춘다 (원본 tetris.cpp와 같은 함수)
-#else
-    usleep(static_cast<useconds_t>(ms) * 1000);   // 마이크로초 단위
-#endif
+    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }

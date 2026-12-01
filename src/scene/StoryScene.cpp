@@ -7,16 +7,23 @@
 #include "../render/TextUtil.h"
 #include "../story/TruckArt.h"
 
-// 대사 창 (기획안: 화면 아래 (2, 18) ~ (77, 22))
-constexpr Point kBoxPos = {2, 18};
-constexpr int kBoxWidth = 76;
-constexpr int kBoxHeight = 5;
-constexpr Point kNamePos = {5, 19};
-constexpr Point kTextPos = {5, 20};
-constexpr Point kCursorPos = {73, 21};
-constexpr int kBlinkHalfMs = 500;
+static const int kScreenWidth = 80;
 
-constexpr int kArtTop = 5;   // 트럭 그림 맨 윗줄 (그림은 대사 창 위 5~14줄에 들어간다)
+// 대사 창 (기획안: 화면 아래 (2, 18) ~ (77, 22))
+static const Point kBoxPos = {2, 18};
+static const int kBoxWidth = 76;
+static const int kBoxHeight = 5;
+static const Point kNamePos = {5, 19};
+static const Point kTextPos = {5, 20};
+static const Point kCursorPos = {73, 21};
+static const int kBlinkHalfMs = 500;
+
+static const int kArtTop = 5;   // 트럭 그림 맨 윗줄 (그림은 대사 창 위 5~14줄에 들어간다)
+
+static void drawCentered(Renderer& renderer, int y, const std::string& text, Color color)
+{
+    renderer.drawText(Point{TextUtil::centerX(text, 0, kScreenWidth), y}, text, color);
+}
 
 StoryScene::StoryScene(GameContext& context, const std::string& heading, const std::vector<DialogueLine>& lines, int artDay)
     : m_context(context)
@@ -57,7 +64,7 @@ SceneResult StoryScene::update(InputHandler& input)
             }
             else
             {
-                m_context.sound().play(Sfx::Dialog);
+                m_context.sound.play(Sfx::Dialog);
                 if (m_index + 1 >= static_cast<int>(m_lines.size()))
                 {
                     return SceneResult::Finished;
@@ -72,11 +79,11 @@ SceneResult StoryScene::update(InputHandler& input)
 
 void StoryScene::render(Renderer& renderer) const
 {
-    renderer.drawCentered(2, m_heading, Color::White);
+    drawCentered(renderer, 2, m_heading, Color::White);
 
     // 근무일마다 다른 트럭. 그림 전체를 한 덩어리로 가운데에 놓는다 (줄마다 가운데 맞추면 그림이 틀어진다)
     const std::vector<std::string>& art = TruckArt::forDay(m_artDay);
-    const int artX = (Renderer::kScreenWidth - TruckArt::widthOf(art)) / 2;
+    const int artX = (kScreenWidth - TruckArt::widthOf(art)) / 2;
     for (int i = 0; i < static_cast<int>(art.size()); ++i)
     {
         renderer.drawText(Point{artX, kArtTop + i}, art[i], TruckArt::colorForDay(m_artDay));
@@ -102,7 +109,7 @@ void StoryScene::render(Renderer& renderer) const
         renderer.drawText(kCursorPos, "▼", Color::White);
     }
 
-    renderer.drawCentered(23, "Enter·Space 다음    Esc 건너뛰기", Color::DarkGray);
+    drawCentered(renderer, 23, "Enter 다음    Esc 건너뛰기", Color::DarkGray);
 }
 
 void StoryScene::showLine(int index)
