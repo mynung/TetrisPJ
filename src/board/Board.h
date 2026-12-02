@@ -18,9 +18,6 @@ public:
 
     using Row = std::array<Cell, kWidth>;
 
-    // 모든 칸을 비운다
-    void reset();
-
     // (x, y) 칸. 게임판 밖이면 std::out_of_range
     const Cell& at(Point pos) const;
 

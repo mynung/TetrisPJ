@@ -21,9 +21,6 @@ public:
     static std::string padLeft(const std::string& s, int width);
     static std::string padRight(const std::string& s, int width);
 
-    // left부터 width열 범위의 가운데에 s를 놓을 때의 시작 x
-    static int centerX(const std::string& s, int left, int width);
-
     // 남은 시간(ms) → "mm:ss". 1초 미만이 남아도 0이 되기 전까지는 올려서 보여준다 (400ms → "00:01")
     static std::string formatClock(int ms);
 
