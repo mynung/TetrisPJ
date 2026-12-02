@@ -283,7 +283,23 @@ static void testConditions()
           "설명·한도·목표: 안쪽 조건을 감싼다");
     check(claim.clearBonus(progressOf(15, 200000)) == 10 * 200 && !claim.hasTimeLimit(), "조기 완료 수당·시간 제한은 안쪽 조건 그대로");
     check(stages[2].clearCondition().breakLimit() == 5 && stages[0].clearCondition().breakLimit() == 0 && timed.breakLimit() == 0,
-          "3일차만 파손 한도 (제한 시간 조건은 안쪽 조건의 한도를 전한다)");
+          "3일차 파손 한도 5회, 1일차는 없음 (제한 시간 조건은 안쪽 조건의 한도를 전한다)");
+    check(stages[2].clearCondition().targetLines() == 12, "3일차 목표 12단");
+
+    // 4일차: 제한 시간 조건을 파손 한도로 한 번 더 감싼다
+    const ClearCondition& lastDay = stages[3].clearCondition();
+    check(lastDay.hasTimeLimit() && lastDay.breakLimit() == 3 && lastDay.targetLines() == 10
+              && lastDay.describe() == "3분 안에 10단 적재 (파손 3회까지)",
+          "4일차: 3분 안에 10단 + 파손 3회까지");
+    StageProgress fourBreaks = progressOf(10, 100000);
+    fourBreaks.breaks = 4;
+    check(lastDay.isFailed(fourBreaks) && lastDay.failReason(fourBreaks) == "파손 클레임", "4일차 4회째 파손이면 클레임");
+    StageProgress threeBreaks = fourBreaks;
+    threeBreaks.breaks = 3;
+    check(lastDay.isCleared(threeBreaks) && !lastDay.isFailed(threeBreaks), "4일차 파손 3회까지는 목표를 채우면 클리어");
+    check(lastDay.isFailed(progressOf(5, 180000)) && lastDay.failReason(progressOf(5, 180000)) == "시간 초과",
+          "4일차 시간 초과도 그대로");
+    check(stages[3].gimmicks()[0]->description().find("20초") == 0, "4일차 컨베이어 가속 20초마다");
     check(stages[2].gimmicks()[1]->name() == "반장 순찰", "기믹 견본은 이름을 알려 준다");
 }
 

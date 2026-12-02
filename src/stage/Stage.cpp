@@ -102,7 +102,7 @@ std::vector<Stage> createStoryStages()
     stages.emplace_back(day2, std::move(day2Boxes), std::make_unique<LineCountCondition>(12, 180000),
                         std::vector<std::unique_ptr<Gimmick>>());
 
-    // 3일차: 중량 박스 + 컨베이어 가속 + 반장 순찰. 15단, 파손 5회를 넘기면 클레임
+    // 3일차: 중량 박스 + 컨베이어 가속 + 반장 순찰. 12단, 파손 5회를 넘기면 클레임
     StageInfo day3;
     day3.day = 3;
     day3.name = "추석 대목";
@@ -119,10 +119,10 @@ std::vector<Stage> createStoryStages()
     day3Gimmicks.push_back(std::make_unique<ConveyorRushGimmick>(30000));
     day3Gimmicks.push_back(std::make_unique<SupervisorGimmick>());
     stages.emplace_back(day3, std::move(day3Boxes),
-                        std::make_unique<BreakLimitCondition>(std::make_unique<LineCountCondition>(15, 210000), 5),
+                        std::make_unique<BreakLimitCondition>(std::make_unique<LineCountCondition>(12, 210000), 5),
                         std::move(day3Gimmicks));
 
-    // 4일차: 3분 안에 10단 + 컨베이어 가속(45초). 냉동 30초
+    // 4일차: 3분 안에 10단 + 컨베이어 가속(20초) + 파손 3회 한도. 냉동 30초
     StageInfo day4;
     day4.day = 4;
     day4.name = "마지막 트럭";
@@ -136,9 +136,10 @@ std::vector<Stage> createStoryStages()
     day4Boxes.push_back(BoxChance{std::make_unique<FrozenBox>(ShapeType::T, 30000), 15});
     day4Boxes.push_back(BoxChance{std::make_unique<HeavyBox>(ShapeType::T), 15});
     std::vector<std::unique_ptr<Gimmick>> day4Gimmicks;
-    day4Gimmicks.push_back(std::make_unique<ConveyorRushGimmick>(45000));
+    day4Gimmicks.push_back(std::make_unique<ConveyorRushGimmick>(20000));
     stages.emplace_back(day4, std::move(day4Boxes),
-                        std::make_unique<TimeLimitCondition>(std::make_unique<LineCountCondition>(10), 180000),
+                        std::make_unique<BreakLimitCondition>(
+                            std::make_unique<TimeLimitCondition>(std::make_unique<LineCountCondition>(10), 180000), 3),
                         std::move(day4Gimmicks));
 
     return stages;
