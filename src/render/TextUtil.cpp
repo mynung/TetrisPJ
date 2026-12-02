@@ -50,12 +50,6 @@ std::string TextUtil::padRight(const std::string& s, int width)
     return gap > 0 ? s + std::string(gap, ' ') : s;
 }
 
-int TextUtil::centerX(const std::string& s, int left, int width)
-{
-    const int gap = width - displayWidth(s);
-    return gap > 0 ? left + gap / 2 : left;
-}
-
 std::string TextUtil::formatClock(int ms)
 {
     if (ms < 0)

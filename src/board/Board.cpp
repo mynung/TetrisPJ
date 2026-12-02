@@ -3,14 +3,6 @@
 #include <algorithm>   // all_of [14주]
 #include <stdexcept>
 
-void Board::reset()
-{
-    for (Row& row : m_rows)
-    {
-        row.fill(Cell{});
-    }
-}
-
 const Cell& Board::at(Point pos) const
 {
     if (!isInside(pos))
