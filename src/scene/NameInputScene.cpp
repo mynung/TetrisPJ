@@ -32,7 +32,7 @@ SceneResult NameInputScene::update(InputHandler& input)
             m_message = "한글 입력 상태다. 한/영 키를 눌러 영문으로 바꿔 주세요";
             continue;
         }
-        // 글자 키는 Command와 상관없이 글자로 받는다 (P를 눌러도 일시정지가 아니라 'P')
+        // 글자 키는 Command와 상관없이 글자로 받는다
         const char c = input.lastChar();
         if (isNameChar(c))
         {
@@ -81,7 +81,7 @@ void NameInputScene::render(Renderer& renderer) const
     renderer.drawCentered(6, "받은 일당 합계  " + TextUtil::won(m_context.totalWage()), Color::White);
     renderer.drawCentered(9, "랭킹에 남길 이름을 입력하세요 (영문·숫자 " + std::to_string(Ranking::kMaxNameLength) + "글자)", Color::Gray);
 
-    // 입력 칸: [MINHONG_ ]  커서(_)가 깜빡인다
+    // 입력 칸 (커서가 깜빡인다)
     std::string field = m_name;
     if (static_cast<int>(field.length()) < Ranking::kMaxNameLength)
     {

@@ -6,17 +6,17 @@
 constexpr Point kFrame = {2, 0};
 constexpr int kFrameWidth = 76;
 constexpr int kFrameHeight = 23;
-constexpr int kLabelX = 6;                // "목표", "기본급" 같은 이름
-constexpr int kValueX = 18;               // 그 값
-constexpr int kNameX = 9;                 // 박스·기믹 이름
-constexpr int kTextX = 26;                // 박스·기믹 설명
-constexpr int kTextWidth = 48;            // 설명 한 줄 폭 (창 오른쪽 벽 안쪽까지)
-constexpr int kLastLineY = kFrame.y + kFrameHeight - 4;   // 내용은 이 줄까지 (그 아래는 빈 줄과 안내 줄)
+constexpr int kLabelX = 6;                // 항목 이름
+constexpr int kValueX = 18;               // 항목 값
+constexpr int kNameX = 9;                 // 박스, 기믹 이름
+constexpr int kTextX = 26;                // 박스, 기믹 설명
+constexpr int kTextWidth = 48;            // 설명 한 줄 폭
+constexpr int kLastLineY = kFrame.y + kFrameHeight - 4;   // 내용은 이 줄까지
 
 StageBriefing::StageBriefing(const Stage& stage)
     : m_stage(stage)
 {
-    // 오늘 나올 수 있는 박스의 견본에게 스스로 설명하게 한다
+    // 박스 견본이 스스로 설명한다
     const BoxFactory& factory = stage.boxFactory();
     for (int i = 0; i < factory.kindCount(); ++i)
     {
@@ -62,7 +62,7 @@ void StageBriefing::draw(Renderer& renderer, const std::string& footer) const
     renderer.drawText(Point{kValueX, y}, TextUtil::won(m_stage.baseWage()) + " (실패하면 절반) + 출고 수당", Color::White);
     y += 2;
 
-    // 박스·기믹 설명이 다 들어갈 자리가 있나: 제목 2줄 + 빈 줄 1 + 설명 줄들
+    // 설명이 다 들어갈 자리가 있나
     int needed = 3;
     for (const BriefingBoxLine& box : m_boxes)
     {

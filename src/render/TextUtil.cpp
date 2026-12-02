@@ -1,6 +1,6 @@
 ﻿#include "TextUtil.h"
 
-#include "ScreenBuffer.h"   // glyphBytes·glyphWidth: 화면 버퍼와 같은 글자 폭 규칙을 쓰기 위해
+#include "ScreenBuffer.h"
 
 int TextUtil::displayWidth(const std::string& s)
 {
@@ -19,7 +19,7 @@ std::string TextUtil::formatNumber(long long value)
     const bool isNegative = value < 0;
     const std::string digits = std::to_string(isNegative ? -value : value);
 
-    // 앞에서부터 옮겨 적다가, 남은 자리 수가 3의 배수가 되는 곳마다 쉼표를 넣는다
+    // 남은 자리 수가 3의 배수인 곳마다 쉼표
     std::string result;
     for (std::size_t i = 0; i < digits.length(); ++i)
     {
@@ -88,7 +88,7 @@ std::vector<std::string> TextUtil::wrap(const std::string& s, int width)
     std::vector<std::string> lines;
     std::string line;
     std::string word;
-    // 끝에 공백을 하나 붙여서, 마지막 단어도 반복 안에서 처리되게 한다
+    // 끝에 공백을 붙여 마지막 단어도 반복 안에서 처리한다
     const std::string text = s + " ";
     for (char c : text)
     {

@@ -1,6 +1,6 @@
 ﻿#include "ClearCondition.h"
 
-// 대부분의 조건이 그대로 쓰는 기본 동작. 필요한 조건만 다시 정의(override)한다.
+// 기본 동작. 필요한 조건만 다시 정의한다
 
 bool ClearCondition::isFailed(const StageProgress& /*progress*/) const
 {

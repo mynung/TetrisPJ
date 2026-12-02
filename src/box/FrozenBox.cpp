@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-#include "../play/PayKeeper.h"   // 냉동 묶음 기준·보너스 (설명 문장에 쓴다)
+#include "../play/PayKeeper.h"
 #include "../render/TextUtil.h"
 
 FrozenBox::FrozenBox(ShapeType shape, int thawMs)

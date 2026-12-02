@@ -1,23 +1,20 @@
 ﻿#pragma once
 #include <string>
 
-// 타자기 효과: 글자를 한 자씩 정해진 간격으로 보여준다 (대사 창).
-// 한글은 여러 바이트로 된 글자라, 바이트 단위로 자르면 반 글자가 찍혀 깨진다.
-// ScreenBuffer와 같은 글자 경계 규칙으로 한 글자씩 넘기므로 어떤 인코딩으로 빌드해도 깨지지 않는다.
+// 타자기 효과: 글자를 한 자씩 보여 준다 (한글이 반 글자로 깨지지 않게 글자 단위로)
 class TextEffect
 {
 public:
-    static constexpr int kDefaultIntervalMs = 30;   // 기획안: 30ms에 한 글자
+    static constexpr int kDefaultIntervalMs = 30;   // 30ms에 한 글자
 
-    // intervalMs가 0 이하면 std::invalid_argument
     explicit TextEffect(int intervalMs = kDefaultIntervalMs);
 
-    void start(const std::string& text);   // 새 문장을 처음부터
-    void update(int dtMs);                 // 지난 시간만큼 글자를 더 보여준다
-    void finish();                         // 남은 글자를 한 번에 보여준다 (Enter)
+    void start(const std::string& text);
+    void update(int dtMs);
+    void finish();                         // 남은 글자를 한 번에 (Enter)
 
     bool isFinished() const;
-    std::string visibleText() const;       // 지금까지 보이는 부분
+    std::string visibleText() const;
 
 private:
     std::string m_text;

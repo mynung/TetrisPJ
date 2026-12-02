@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-#include "ScreenBuffer.h"   // glyphBytes: 글자 하나가 몇 바이트인가
+#include "ScreenBuffer.h"
 
 TextEffect::TextEffect(int intervalMs)
     : m_intervalMs(intervalMs)
@@ -26,7 +26,7 @@ void TextEffect::update(int dtMs)
     while (m_elapsedMs >= m_intervalMs && !isFinished())
     {
         m_elapsedMs -= m_intervalMs;
-        m_visibleBytes += ScreenBuffer::glyphBytes(m_text, m_visibleBytes);   // 한 글자 = 1~4바이트
+        m_visibleBytes += ScreenBuffer::glyphBytes(m_text, m_visibleBytes);
     }
 }
 

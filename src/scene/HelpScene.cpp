@@ -13,9 +13,9 @@ constexpr int kFrameWidth = 76;
 constexpr int kFrameHeight = 21;
 constexpr int kTextX = 6;
 constexpr int kFirstLineY = 4;
-constexpr int kBoxNameX = kTextX + 3;    // 박스 쪽: 글자(2열) 다음 이름
-constexpr int kBoxTextX = 20;            // 박스 쪽: 규칙 설명 시작
-constexpr int kBoxTextWidth = 54;        // 박스 쪽: 설명 한 줄 폭 (창 오른쪽 벽 안쪽까지)
+constexpr int kBoxNameX = kTextX + 3;    // 박스 이름
+constexpr int kBoxTextX = 20;            // 박스 설명 시작
+constexpr int kBoxTextWidth = 54;        // 박스 설명 한 줄 폭
 
 HelpScene::HelpScene(GameContext& context)
     : m_context(context)
@@ -117,7 +117,7 @@ HelpPage HelpScene::controlsPage() const
 
 HelpPage HelpScene::boxesPage() const
 {
-    // 4일 동안 나오는 박스 종류를 처음 나오는 순서대로 모은다. 견본이 스스로 글자·색·이름·규칙을 알려 준다
+    // 4일 동안 나오는 박스 종류를 처음 나오는 순서대로 모은다
     HelpPage page;
     page.title = "박스";
     std::vector<std::string> seen;
@@ -185,7 +185,7 @@ HelpPage HelpScene::wagePage() const
 
 HelpPage HelpScene::daysPage() const
 {
-    // 근무일 소개: 스테이지 데이터에서 바로 만든다 (스테이지를 고치면 설명도 바뀐다)
+    // 근무일 소개 (스테이지 데이터로 만든다)
     HelpPage page;
     page.title = "근무일";
     for (int day = 1; day <= m_context.dayCount(); ++day)

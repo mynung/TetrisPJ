@@ -10,7 +10,7 @@
 constexpr int kListX = 12;
 constexpr int kListTop = 6;
 constexpr int kRowGap = 2;
-constexpr int kLeaveWork = 0;   // m_days에서 [퇴근하기]를 뜻하는 값
+constexpr int kLeaveWork = 0;   // [퇴근하기]
 
 static bool isOpenDay(GameContext& context, int day)
 {
@@ -32,27 +32,27 @@ static std::vector<int> openDays(GameContext& context)
     return days;
 }
 
-// 처음 커서: 아직 완료하지 않은 첫 열린 날. 4일을 모두 끝냈으면 [퇴근하기]
+// 처음 커서: 아직 완료하지 않은 첫 날 (다 끝냈으면 [퇴근하기])
 static int firstCursor(GameContext& context, const std::vector<int>& days)
 {
     const WorkLog& log = context.workLog();
     const int leaveIndex = static_cast<int>(days.size()) - 1;
     if (log.allCleared())
     {
-        return leaveIndex;   // 다른 날을 다시 해서 기록을 올릴 수도 있다
+        return leaveIndex;
     }
-    // [13주] 람다 [&log]: 바깥 변수 log를 참조로 붙잡아 쓰는 이름 없는 함수
+    // [13주] 람다
     const auto notCleared = std::find_if(days.begin(), days.end() - 1, [&log](int day) { return !log.day(day).cleared; });
     if (notCleared == days.end() - 1)
     {
-        return leaveIndex - 1;   // 열린 날을 다 끝냈다 → 마지막으로 연 날
+        return leaveIndex - 1;   // 열린 날을 다 끝냈으면 마지막 날
     }
     return static_cast<int>(notCleared - days.begin());
 }
 
 DaySelectScene::DaySelectScene(GameContext& context)
     : m_context(context)
-    , m_days(openDays(context))   // m_days가 m_cursor보다 먼저 선언되어 있어 먼저 만들어진다
+    , m_days(openDays(context))   // m_days가 m_cursor보다 먼저 만들어져야 한다
     , m_cursor(static_cast<int>(m_days.size()), firstCursor(context, m_days))
 {
 }
@@ -85,18 +85,18 @@ SceneResult DaySelectScene::update(InputHandler& input)
                 m_context.selectDay(cursorDay());
                 return SceneResult::Finished;
             }
-            // 퇴근은 되돌릴 수 없으니(정산 → 엔딩 → 기록 초기화) 한 번 더 확인한다
+            // 퇴근은 되돌릴 수 없으니 한 번 더 묻는다
             if (!m_isAskingLeave)
             {
                 m_isAskingLeave = true;
                 break;
             }
-            // 하루도 일하지 않았으면 정산·엔딩 없이 타이틀로 돌아간다
+            // 하루도 일하지 않았으면 바로 타이틀로
             return m_context.workLog().playedDays() > 0 ? SceneResult::LeaveWork : SceneResult::Back;
         case Command::Cancel:
             if (m_isAskingLeave)
             {
-                m_isAskingLeave = false;   // 퇴근 확인만 취소한다
+                m_isAskingLeave = false;
                 break;
             }
             return SceneResult::Back;   // 타이틀로 (기록은 남는다)
@@ -113,7 +113,7 @@ void DaySelectScene::render(Renderer& renderer) const
     renderer.drawCentered(1, "그린조아물류 한빛허브 야간조", Color::Yellow);
     renderer.drawCentered(3, "근무일 선택", Color::White);
 
-    // 모든 날을 보여 주되, 잠긴 날은 이름을 가리고 고를 수 없게 한다
+    // 잠긴 날은 이름을 가리고 고를 수 없게
     for (int day = 1; day <= m_context.dayCount(); ++day)
     {
         const int y = kListTop + (day - 1) * kRowGap;

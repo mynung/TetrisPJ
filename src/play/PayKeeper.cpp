@@ -44,7 +44,7 @@ int PayKeeper::applyBreak(int multiplier)
 {
     ++m_breaks;
     const int penalty = kBreakPenalty * multiplier;
-    m_pay -= penalty;   // 잠깐 음수가 돼도 된다. 0원 바닥은 pay()가 맞춘다 (순서가 달라도 같은 결과)
+    m_pay -= penalty;   // 잠깐 음수가 돼도 된다 (0원 바닥은 pay()가 맞춘다)
     m_penalty += penalty;
     return penalty;
 }

@@ -2,8 +2,7 @@
 
 #include <stdexcept>
 
-// 원본 block[7][4][4][4]를 그림처럼 옮겨 적었다. [모양][회전][줄]. '#' = 박스가 있는 칸
-// 숫자 배열 대신 그림으로 두면 모양이 맞는지 눈으로 바로 확인할 수 있다.
+// 원본 block[7][4][4][4]를 그림으로 옮겼다. '#' = 박스 칸
 constexpr const char* kPatterns[kShapeCount][kRotationCount][4] = {
     // I 막대
     { {"#...", "#...", "#...", "#..."}, {"####", "....", "....", "...."},
@@ -36,7 +35,6 @@ std::vector<Point> ShapeTable::cells(ShapeType type, int rotation)
     }
     const int shape = static_cast<int>(type);
 
-    // 4×4 그림을 훑으면서 '#'인 칸의 좌표를 모은다
     std::vector<Point> result;
     for (int y = 0; y < 4; ++y)
     {
@@ -75,6 +73,6 @@ Color ShapeTable::color(ShapeType type)
 
 int ShapeTable::nextRotation(int rotation)
 {
-    // 원본 데이터는 회전 번호가 1 늘 때 반시계 방향으로 돈다. 기획안은 ↑ = 시계 방향이므로 1 줄인다.
+    // 원본 데이터는 반시계 방향이라 ↑(시계 방향)는 회전 번호를 1 줄인다
     return (rotation + kRotationCount - 1) % kRotationCount;
 }

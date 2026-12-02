@@ -1,12 +1,10 @@
-﻿// 화면·키보드 없이 게임 규칙만 검사하는 테스트.
-// src 밖에 두는 이유: main()이 하나 더 있어서 게임 빌드(src 전체)에 섞이면 안 되기 때문이다.
-//
+﻿// 화면, 키보드 없이 게임 규칙만 검사하는 시험 (main이 따로 있어서 src 밖에 둔다)
 // Windows (VS 개발자 명령 프롬프트, 프로젝트 폴더에서, 한 줄로 이어서 입력):
 //   cl /std:c++17 /W4 /EHsc /permissive- /utf-8 /I src tests\logic_test.cpp src\board\*.cpp src\box\*.cpp src\stage\*.cpp
 //      src\gimmick\*.cpp src\play\*.cpp src\story\*.cpp src\sound\*.cpp src\common\*.cpp src\input\InputHandler.cpp
 //      src\scene\MenuCursor.cpp src\render\TextUtil.cpp src\render\ScreenBuffer.cpp src\render\TextEffect.cpp
 //      src\render\Renderer.cpp winmm.lib /Fe:logic_test.exe
-// macOS·Linux (프로젝트 폴더에서, 한 줄로 이어서 입력):
+// macOS/Linux (프로젝트 폴더에서, 한 줄로 이어서 입력):
 //   clang++ -std=c++17 -I src tests/logic_test.cpp src/board/*.cpp src/box/*.cpp src/stage/*.cpp src/gimmick/*.cpp
 //       src/play/*.cpp src/story/*.cpp src/sound/*.cpp src/common/*.cpp src/input/InputHandler.cpp src/scene/MenuCursor.cpp
 //       src/render/TextUtil.cpp src/render/ScreenBuffer.cpp src/render/TextEffect.cpp src/render/Renderer.cpp -o logic_test && ./logic_test
@@ -115,7 +113,7 @@ static void testBoard()
     check(cold.updateThaw(1) == 2 && cold.at({1, 19}).kind == CellKind::Broken, "시간이 다 되면 두 칸 모두 ▒로");
     check(cold.updateThaw(100000) == 0 && cold.at({2, 19}).kind == CellKind::Frozen, "녹는 시간 0 = 녹지 않는 냉동");
 
-    // 중량 박스 충격: 붙어 있는 칸만, 자기 칸·빈칸·이미 깨진 칸은 그대로
+    // 중량 박스 충격: 붙어 있는 칸만, 자기 칸, 빈칸, 이미 깨진 칸은 그대로
     Board heavy;
     heavy.lock({Point{3, 19}, Point{5, 19}, Point{4, 17}}, Cell{CellKind::Normal, Color::Red});
     heavy.lock({Point{7, 19}}, brokenCell());
@@ -156,7 +154,7 @@ static void testBoxes()
 
     check(string(box.cell().glyph) == "■" && string(fragile.cell().glyph) == "▒", "칸 글자는 박스가 정한다 (깨진 파손주의는 ▒)");
 
-    // 견본 복제: 같은 종류·같은 설정의 새 박스를 다른 모양으로
+    // 견본 복제: 같은 종류, 같은 설정의 새 박스를 다른 모양으로
     const FrozenBox frozenPrototype(ShapeType::T, 30000);
     const unique_ptr<Box> frozenCopy = frozenPrototype.clone(ShapeType::I);
     check(frozenCopy->shape() == ShapeType::I && frozenCopy->cell().thawLeftMs == 30000 && frozenCopy->kindName() == "냉동",
@@ -251,7 +249,7 @@ static void testConditions()
     check(stages[3].clearCondition().hasTimeLimit(), "4일차는 제한 시간");
     check(stages[1].boxFactory().kindCount() == 3 && stages[2].boxFactory().kindCount() == 4, "2일차 박스 3종, 3일차부터 중량까지 4종");
 
-    // 벽 색은 그날 나오는 칸 색과 겹치지 않는다 (박스 칸을 바탕색으로 칠하므로, 겹치면 벽과 박스가 한 덩어리로 보인다)
+    // 벽 색은 그날 나오는 칸 색과 겹치지 않는다
     bool wallsStandOut = true;
     for (const Stage& stage : stages)
     {
@@ -289,7 +287,7 @@ static void testConditions()
     check(stages[2].gimmicks()[1]->name() == "반장 순찰", "기믹 견본은 이름을 알려 준다");
 }
 
-// 기믹 테스트용 가짜 창구: 화면·소리 대신 기록만 남긴다
+// 기믹 테스트용 가짜 창구: 화면, 소리 대신 기록만 남긴다
 class FakeHost : public GimmickHost
 {
 public:
@@ -425,14 +423,14 @@ static void testPayAndLog()
 static void testRanking()
 {
     cout << "[Ranking]\n";
-    const string path = "ranking_test.txt";   // 실행한 폴더에 만들었다가 지운다 (build/ 폴더가 없어도 되게)
+    const string path = "ranking_test.txt";   // 실행한 폴더에 만들었다가 지운다
     {
         ofstream file(path);
         file << "KIM 300000 B\n";
         file << "broken line\n";             // 잘못된 줄은 버린다
         file << "LEE 500000 A\n";            // 순서가 틀려도 일당 순으로 놓인다
         file << "PARK -5 C\n";               // 음수 일당도 버린다
-        file << "한글 1000 C\n";             // 영문·숫자가 아닌 이름도 버린다
+        file << "한글 1000 C\n";             // 영문, 숫자가 아닌 이름도 버린다
     }
     Ranking ranking(path);
     check(ranking.entries().size() == 2 && ranking.entries()[0].name == "LEE", "읽을 수 있는 줄만, 일당 많은 순");
@@ -453,7 +451,7 @@ static void testRanking()
 
     {
         ofstream file(path);
-        file << "\xEF\xBB\xBF" << "BOM 900000 A\n";   // 메모장이 붙이는 UTF-8 표시(BOM)가 있어도 첫 줄을 읽는다
+        file << "\xEF\xBB\xBF" << "BOM 900000 A\n";   // BOM이 있어도 첫 줄을 읽는다
         file << "TWO 700000 AB\n";                    // 엔딩 칸이 한 글자가 아님 → 버린다
         file << "EXTRA 800000 B more\n";              // 뒤에 칸이 더 있음 → 버린다
     }
@@ -480,8 +478,7 @@ static void testScript()
     check(Script::hintsForDay(4).size() == 2, "날마다 공략이 있다 (validate가 폭도 검사)");
 }
 
-// drawBlock 시험용 가짜 출력 장치: 콘솔 대신 ScreenBuffer에 쓴다.
-// 순수 가상 함수 세 개(clear·drawText·present)와 실제 폭을 알려 주는 glyphColumns를 재정의한다
+// drawBlock 시험용 가짜 출력 장치 (ScreenBuffer에 쓴다)
 class FakeRenderer : public Renderer
 {
 public:

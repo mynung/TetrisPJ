@@ -15,7 +15,7 @@ ConveyorRushGimmick::ConveyorRushGimmick(int periodMs)
 
 std::unique_ptr<Gimmick> ConveyorRushGimmick::clone() const
 {
-    return std::make_unique<ConveyorRushGimmick>(m_periodMs);   // 같은 간격, 1단계부터
+    return std::make_unique<ConveyorRushGimmick>(m_periodMs);
 }
 
 void ConveyorRushGimmick::update(int dtMs, GimmickHost& host)
@@ -36,7 +36,7 @@ void ConveyorRushGimmick::triggerNow(GimmickHost& host)
 
 void ConveyorRushGimmick::speedUp(GimmickHost& host)
 {
-    // 정수 나눗셈이라 소수점은 버려진다 (×0.9, 소수점 버림)
+    // ×0.9 (소수점 버림)
     int faster = host.dropIntervalMs() * 9 / 10;
     if (faster < kMinIntervalMs)
     {

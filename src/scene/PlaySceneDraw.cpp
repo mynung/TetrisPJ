@@ -1,10 +1,10 @@
-﻿// PlayScene의 그리기 함수들. 진행(PlayScene.cpp)과 같은 클래스이고, 파일만 나눴다 (한 파일이 1,000줄 가까이 돼서).
+﻿// PlayScene의 그리기 함수들 (PlayScene.cpp와 같은 클래스)
 #include "PlayScene.h"
 
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-// ---- 화면 배치 (원본 ab_x = 5, ab_y = 1) ----
+// ---- 화면 배치 ----
 constexpr int kWallLeft = 5;                                    // 왼쪽 벽 x
 constexpr int kBoardTop = 1;                                    // 게임판 맨 위 줄 y
 constexpr Point kCellOrigin = {kWallLeft + 2, kBoardTop};       // 게임판 (0, 0) 칸의 화면 위치
@@ -16,11 +16,11 @@ constexpr int kHudX = 36;
 constexpr Point kNextFrame = {kHudX, 1};       // 다음 박스 틀 (6칸 × 6줄)
 constexpr Point kNextOrigin = {kHudX + 2, 2};
 constexpr int kHudTitleY = 9;
-constexpr int kHudFirstRowY = 11;              // 기본급, 수당, 조기 완료, 남은 단, 파손, 시간 (11~16줄)
+constexpr int kHudFirstRowY = 11;              // HUD 숫자 줄 (11~16줄)
 constexpr int kGimmickY = 17;                  // 기믹마다 한 줄 (17~18줄)
 constexpr int kNoticeTop = 19;
 constexpr int kNoticeBottom = 21;
-constexpr Point kDemoKeys = {2, 22};           // 시연 키 안내 (시연 모드일 때만)
+constexpr Point kDemoKeys = {2, 22};           // 시연 키 안내
 constexpr Point kControls = {2, 23};
 constexpr Point kDemoControls = {2, 24};
 constexpr int kHudLabelWidth = 12;
@@ -30,13 +30,13 @@ constexpr int kTimeWarningMs = 30000;   // 남은 시간 30초 이하 → 빨간
 constexpr int kThawWarningMs = 10000;   // 냉동 칸이 녹기 10초 전부터 깜빡인다
 constexpr int kThawBlinkMs = 250;
 
-// HUD 한 줄: 이름은 왼쪽 정렬, 값은 오른쪽 정렬해서 숫자 자리를 맞춘다
+// HUD 한 줄 (이름 왼쪽, 값 오른쪽 정렬)
 static std::string hudRow(const std::string& label, const std::string& value)
 {
     return TextUtil::padRight(label, kHudLabelWidth) + TextUtil::padLeft(value, kHudValueWidth);
 }
 
-// 연출용: 0~durationMs 동안 1~count개로 늘어나는 개수
+// 연출용: 시간에 따라 1~count로 늘어나는 개수
 static int progressCount(int elapsedMs, int durationMs, int count)
 {
     if (elapsedMs >= durationMs)
@@ -48,7 +48,7 @@ static int progressCount(int elapsedMs, int durationMs, int count)
 
 void PlayScene::render(Renderer& renderer) const
 {
-    // 안내 페이지(시작 전·일시정지)는 화면을 거의 다 덮는다. 일시정지 중 게임판을 보며 생각할 수 없게 하는 효과도 있다
+    // 안내 페이지는 화면을 거의 다 덮는다
     if (m_phase == PlayPhase::Briefing)
     {
         m_briefing.draw(renderer, "Enter 근무 시작    Esc 메뉴");
@@ -121,7 +121,7 @@ void PlayScene::drawDemoKeys(Renderer& renderer) const
 
 void PlayScene::drawWalls(Renderer& renderer) const
 {
-    const Color color = m_stage.wallColor();   // 날짜마다 다른 벽 색 (값은 근무일 데이터 Stage.cpp에 있다)
+    const Color color = m_stage.wallColor();   // 날짜마다 다른 벽 색
     for (int y = kBoardTop; y < kFloorY; ++y)
     {
         renderer.drawBlock(Point{kWallLeft, y}, "■", color);
@@ -135,7 +135,7 @@ void PlayScene::drawWalls(Renderer& renderer) const
 
 Color PlayScene::stackColor(const Cell& cell) const
 {
-    // 곧 녹는 냉동 칸: 하늘색 ↔ 흰색으로 깜빡여서 "빨리 출고해!"를 알린다
+    // 곧 녹는 냉동 칸은 깜빡인다
     if (cell.kind == CellKind::Frozen && cell.thawLeftMs > 0 && cell.thawLeftMs <= kThawWarningMs)
     {
         return (m_playTimeMs / kThawBlinkMs) % 2 == 0 ? Color::White : cell.color;
@@ -169,11 +169,10 @@ void PlayScene::drawFalling(Renderer& renderer) const
     Color color = cell.color;
     if (m_phase == PlayPhase::Breaking)
     {
-        // 깨지는 중: 깨지기 전 글자가 빨강↔회색으로 두 번 깜빡인 뒤 ▒로 고정된다
+        // 깨지는 중: 깨지기 전 글자가 두 번 깜빡인다
         glyph = m_breakingGlyph;
         color = (m_effectTimeMs / kBreakFlashStepMs) % 2 == 0 ? Color::Red : Color::DarkGray;
     }
-    // 게임판 위쪽 밖(y < 0)에 있는 칸은 drawCell이 알아서 그리지 않는다
     for (const Point& p : m_current->cellsAt(m_position))
     {
         renderer.drawCell(kCellOrigin, p, glyph, color);
@@ -182,7 +181,7 @@ void PlayScene::drawFalling(Renderer& renderer) const
 
 void PlayScene::drawLineClearEffect(Renderer& renderer) const
 {
-    // 원본처럼 그 줄을 왼쪽부터 □로 칠한 뒤, 다시 왼쪽부터 빈칸으로 지운다 (여러 줄이면 동시에)
+    // 줄을 □로 칠한 뒤 왼쪽부터 지운다
     const int halfMs = kLineClearMs / 2;
     const bool isErasing = m_effectTimeMs >= halfMs;
     const int count = isErasing ? progressCount(m_effectTimeMs - halfMs, halfMs, Board::kWidth)
@@ -258,7 +257,7 @@ void PlayScene::drawMenu(Renderer& renderer) const
 
 void PlayScene::drawResult(Renderer& renderer) const
 {
-    // 게임판 가운데 위에 겹쳐 띄우는 결과 창 (벽까지 덮는 폭)
+    // 게임판 위에 겹쳐 띄우는 결과 창
     const int height = static_cast<int>(m_resultLines.size()) + 5;
     const Point frame = {kWallLeft, 5};
     const int width = kWallRight - kWallLeft + 2;
@@ -301,13 +300,11 @@ void PlayScene::drawHud(Renderer& renderer) const
 
     int y = kHudFirstRowY;
     renderer.drawText(Point{kHudX, y++}, hudRow("기본급", TextUtil::won(m_stage.baseWage())), Color::Gray);
-    // 수당 = 번 돈 - 감점 (조기 완료 수당은 아래 줄에 따로). 0원 아래로는 보이지 않는다 (PayKeeper::pay와 같은 규칙).
-    // pay() - 조기 완료 수당으로 계산하면, 감점이 번 돈보다 많은 판에서 클리어했을 때 "+-500원"이 된다
+    // 수당 = 번 돈 - 감점 (0원 아래로는 안 보인다)
     const int netPay = m_pay.earned() - m_pay.penalty();
     renderer.drawText(Point{kHudX, y++}, hudRow("수당", "+" + TextUtil::won(netPay > 0 ? netPay : 0)), Color::White);
 
-    // 지금 끝내면 받을 조기 완료 수당. 시간이 갈수록 줄어든다 → 빨리 끝낸 사람이 더 번다
-    // 판이 끝났으면 실제로 받은 금액 (실패면 0원)
+    // 조기 완료 수당: 판 중에는 지금 끝내면 받을 금액, 끝나면 받은 금액
     const bool isOver = m_phase == PlayPhase::Finishing || m_phase == PlayPhase::Result;
     const int bonus = isOver ? m_awardedBonus : condition.clearBonus(now);
     renderer.drawText(Point{kHudX, y++}, hudRow(isOver ? "조기 완료" : "지금 끝내면", "+" + TextUtil::won(bonus)),
@@ -316,7 +313,7 @@ void PlayScene::drawHud(Renderer& renderer) const
     const std::string lines = std::to_string(condition.remainingLines(now)) + " / " + std::to_string(condition.targetLines());
     renderer.drawText(Point{kHudX, y++}, hudRow("남은 단", lines), Color::Gray);
 
-    // 파손 한도가 있는 날은 "파손 2 / 5회"처럼 한도를 같이 보여 준다
+    // 파손 한도가 있는 날은 한도도 같이 보여 준다
     const int limit = condition.breakLimit();
     const std::string breaks = std::to_string(m_pay.breaks()) + (limit > 0 ? " / " + std::to_string(limit) : "") + "회";
     renderer.drawText(Point{kHudX, y++}, hudRow("파손", breaks), m_pay.breaks() > 0 ? Color::Red : Color::Gray);
@@ -332,7 +329,7 @@ void PlayScene::drawHud(Renderer& renderer) const
         renderer.drawText(Point{kHudX, y++}, hudRow("근무 시간", TextUtil::formatElapsed(m_playTimeMs)), Color::Gray);
     }
 
-    // 기믹마다 한 줄씩 (컨베이어 속도 → 17줄, 반장 → 18줄)
+    // 기믹마다 한 줄씩
     y = kGimmickY;
     for (const auto& gimmick : m_gimmicks)
     {
@@ -350,12 +347,12 @@ void PlayScene::drawNotices(Renderer& renderer) const
     int y = kNoticeTop;
     const bool isOver = m_phase == PlayPhase::Finishing || m_phase == PlayPhase::Result;
     const std::string tip = m_tutorial.currentTip();
-    if (!tip.empty() && !isOver)   // 끝난 판 옆에는 튜토리얼 팁을 남기지 않는다
+    if (!tip.empty() && !isOver)   // 끝난 판에는 팁을 남기지 않는다
     {
         renderer.drawText(Point{kHudX, y++}, "[오 선배]", Color::Green);
         renderer.drawText(Point{kHudX, y++}, tip, Color::White);
     }
-    // 자리가 모자라면 가장 최근 알림부터 보여 준다 (notices()는 오래된 것부터 들어 있다)
+    // 자리가 모자라면 최근 알림부터
     const auto& notices = m_notices.notices();
     const int room = kNoticeBottom - y + 1;
     const int count = static_cast<int>(notices.size());

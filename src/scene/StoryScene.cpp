@@ -7,7 +7,7 @@
 #include "../render/TextUtil.h"
 #include "../story/TruckArt.h"
 
-// 대사 창 (기획안: 화면 아래 (2, 18) ~ (77, 22))
+// 대사 창 (2, 18) ~ (77, 22)
 constexpr Point kBoxPos = {2, 18};
 constexpr int kBoxWidth = 76;
 constexpr int kBoxHeight = 5;
@@ -16,7 +16,7 @@ constexpr Point kTextPos = {5, 20};
 constexpr Point kCursorPos = {73, 21};
 constexpr int kBlinkHalfMs = 500;
 
-constexpr int kArtTop = 5;   // 트럭 그림 맨 윗줄 (그림은 대사 창 위 5~14줄에 들어간다)
+constexpr int kArtTop = 5;   // 트럭 그림 맨 윗줄
 
 StoryScene::StoryScene(GameContext& context, const std::string& heading, const std::vector<DialogueLine>& lines, int artDay)
     : m_context(context)
@@ -53,7 +53,7 @@ SceneResult StoryScene::update(InputHandler& input)
         {
             if (!m_typer.isFinished())
             {
-                m_typer.finish();   // 글자가 나오는 중이면 먼저 한 번에 다 보여준다
+                m_typer.finish();   // 글자가 나오는 중이면 먼저 다 보여 준다
             }
             else
             {
@@ -74,7 +74,7 @@ void StoryScene::render(Renderer& renderer) const
 {
     renderer.drawCentered(2, m_heading, Color::White);
 
-    // 근무일마다 다른 트럭. 그림 전체를 한 덩어리로 가운데에 놓는다 (줄마다 가운데 맞추면 그림이 틀어진다)
+    // 근무일마다 다른 트럭. 그림 전체를 한 덩어리로 가운데에 놓는다
     const std::vector<std::string>& art = TruckArt::forDay(m_artDay);
     const int artX = (Renderer::kScreenWidth - TruckArt::widthOf(art)) / 2;
     for (int i = 0; i < static_cast<int>(art.size()); ++i)
@@ -85,7 +85,7 @@ void StoryScene::render(Renderer& renderer) const
     const DialogueLine& line = m_lines[m_index];
     renderer.drawFrame(kBoxPos, kBoxWidth, kBoxHeight, Color::Gray);
 
-    // 지문·독백은 이름 없이 회색, 대사는 화자 이름을 화자 색으로
+    // 지문은 이름 없이 회색, 대사는 화자 색으로
     const bool isNarration = line.speaker == Speaker::Narration;
     if (!isNarration)
     {

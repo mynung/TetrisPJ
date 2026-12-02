@@ -12,12 +12,12 @@ constexpr Point kFrame = {8, 5};
 constexpr int kWidth = 64;
 constexpr int kHeight = 13;
 constexpr int kOptionGap = 4;   // 선택지 사이 공백
-constexpr std::array<const char*, 3> kOptions = {"다시 하기", "근무일 선택", "퇴근하기"};   // [12주] 개수가 타입에 들어 있다
+constexpr std::array<const char*, 3> kOptions = {"다시 하기", "근무일 선택", "퇴근하기"};   // [12주] std::array
 
 FailMenuScene::FailMenuScene(GameContext& context, int day)
     : m_context(context)
     , m_day(day)
-    , m_hints(Script::hintsForDay(day))   // 없는 날짜면 여기서 std::out_of_range
+    , m_hints(Script::hintsForDay(day))
     , m_cursor(static_cast<int>(kOptions.size()))
 {
 }
@@ -50,7 +50,7 @@ SceneResult FailMenuScene::update(InputHandler& input)
             {
                 return SceneResult::Back;
             }
-            // 퇴근은 되돌릴 수 없으니(정산 → 엔딩) 한 번 더 확인한다
+            // 퇴근은 되돌릴 수 없으니 한 번 더 묻는다
             if (!m_isAskingLeave)
             {
                 m_isAskingLeave = true;
@@ -92,7 +92,7 @@ void FailMenuScene::render(Renderer& renderer) const
         ++y;
     }
 
-    // 선택지: 고른 것만 노랑. 세 개를 한 줄로 이어 붙인 전체를 창 가운데에 맞춘다
+    // 선택지: 고른 것만 노랑, 세 개를 창 가운데에
     int total = 0;
     for (std::size_t i = 0; i < kOptions.size(); ++i)
     {

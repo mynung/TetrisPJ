@@ -5,7 +5,7 @@
 
 #include "../render/TextUtil.h"
 
-using S = Speaker;                       // 표가 길어서 짧은 별명을 쓴다
+using S = Speaker;                       // 표가 길어서 짧은 별명
 using Lines = std::vector<DialogueLine>;
 
 // 근무일 하루의 대사 세 묶음
@@ -16,9 +16,8 @@ struct DayScripts
     Lines fail;
 };
 
-// 근무일 대사. 한 줄은 대사 창 안쪽 폭(kMaxLineWidth열)을 넘지 않는다 (validate가 시작할 때 검사한다).
-// 함수 안 static 변수: 처음 부를 때 한 번만 만들어지고 프로그램이 끝날 때까지 남는다
-static const std::array<DayScripts, 4>& dayScripts()   // [12주] std::array: 개수가 타입에 들어 있는 배열
+// 근무일 대사 (한 줄은 kMaxLineWidth열 이하)
+static const std::array<DayScripts, 4>& dayScripts()   // [12주] std::array
 {
     static const std::array<DayScripts, 4> kDays = {{
         // ---------------- 1일차 · 첫 출근 ----------------
@@ -140,7 +139,7 @@ static const Lines& endingC()
 
 const std::vector<std::string>& Script::hintsForDay(int day)
 {
-    // 날마다 1~2줄. 막힌 사람에게 오 선배가 "다음엔 이렇게 해 봐"를 알려 준다
+    // 날마다 1~2줄 공략
     static const std::array<std::vector<std::string>, 4> kHints = {{
         {
             "줄에 구멍 하나만 있어도 출고가 안 돼. 빈칸부터 메워.",

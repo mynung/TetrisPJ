@@ -6,7 +6,7 @@
 #include "../render/Renderer.h"
 #include "../render/TextUtil.h"
 
-constexpr int kRowIntervalMs = 300;   // 한 줄씩 0.3초 간격
+constexpr int kRowIntervalMs = 300;   // 한 줄씩 나타나는 간격
 constexpr int kTableX = 6;
 constexpr int kHeaderY = 4;
 constexpr int kFirstRowY = 6;
@@ -60,7 +60,7 @@ SceneResult SettlementScene::update(InputHandler& input)
             m_context.sound().play(Sfx::Select);
             if (revealedRows() < totalRows())
             {
-                m_isShowingAll = true;   // 아직 다 안 나왔으면 먼저 다 보여준다
+                m_isShowingAll = true;   // 아직 다 안 나왔으면 먼저 다 보여 준다
             }
             else
             {
