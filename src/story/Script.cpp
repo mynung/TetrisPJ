@@ -70,7 +70,7 @@ static const std::array<DayScripts, 4>& dayScripts()   // [12주] std::array
                 {S::Senior, "반장님 순찰 도실 때 잘하면 실적이 두 배로 잡혀."},
                 {S::Senior, "반대로 그때 박스 깨면 감점도 두 배야."},
                 {S::Supervisor, "선물 세트 깨지면 클레임이다. 너무 많이 깨면 오늘은 끝이야."},
-                {S::Supervisor, "물량 15단. 오늘은 다 같이 버틴다."},
+                {S::Supervisor, "물량 12단. 오늘은 다 같이 버틴다."},
             },
             {
                 {S::Senior, "대목 첫날을 버텼네? 너 많이 늘었다."},
@@ -87,6 +87,7 @@ static const std::array<DayScripts, 4>& dayScripts()   // [12주] std::array
                 {S::Narration, "(대목 마지막 날, 새벽 4시 57분.)"},
                 {S::Supervisor, "이 트럭은 5시 정각에 나간다. 기사님은 못 기다려."},
                 {S::Supervisor, "3분 안에 10단. 할 수 있겠나."},
+                {S::Supervisor, "선물 세트 실은 차다. 세 개 넘게 깨면 클레임이야."},
                 {S::Senior, "옆 라인은 내가 맡을게. 넌 네 트럭만 봐!"},
                 {S::Me, "네. 해 보겠습니다."},
             },

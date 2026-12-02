@@ -3,7 +3,7 @@
 
 #include "ClearCondition.h"
 
-// 파손 한도 조건: 다른 조건 하나를 품고 파손 한도만 덧붙인다 (3일차)
+// 파손 한도 조건: 다른 조건 하나를 품고 파손 한도만 덧붙인다 (3, 4일차)
 class BreakLimitCondition : public ClearCondition
 {
 public:
