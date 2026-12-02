@@ -1,6 +1,6 @@
 ﻿#include "Renderer.h"
 
-#include "ScreenBuffer.h"   // 기본 글자 폭 규칙 (glyphWidth·glyphBytes)
+#include "ScreenBuffer.h"
 
 void Renderer::fillRect(Point pos, int width, int height)
 {
@@ -30,7 +30,7 @@ int Renderer::glyphColumns(const std::string& text) const
 
 void Renderer::drawFrame(Point pos, int width, int height, Color color)
 {
-    // 테두리 기호가 실제로 몇 열로 그려지는지(콘솔마다 1열 또는 2열)에 맞춰 칸을 채운다
+    // 테두리 기호의 실제 폭에 맞춰 칸을 채운다
     const int corner = glyphColumns("┏");
     const int line = glyphColumns("━");
     const int side = glyphColumns("┃");
@@ -43,7 +43,7 @@ void Renderer::drawFrame(Point pos, int width, int height, Color color)
         return;
     }
 
-    std::string edge;                             // 위·아래 가로선 (모서리 사이)
+    std::string edge;                             // 위, 아래 가로선 (모서리 사이)
     for (int used = 2 * corner; used + line <= width; used += line)
     {
         edge += "━";
@@ -60,8 +60,7 @@ void Renderer::drawFrame(Point pos, int width, int height, Color color)
 
 void Renderer::drawBlock(Point pos, const std::string& glyph, Color color)
 {
-    // 기호는 칸마다 하나만 찍는다. 1열로 그려지는 콘솔이면 공백을 붙여 2열을 채운다 ("■ ").
-    // 같은 기호를 두 번 찍으면("■■") 한 칸이 두 칸처럼 보이고, 바탕색으로 칠하면 같은 색 칸이 한 덩어리가 됐다
+    // 칸마다 기호 하나만 찍고, 1열로 그려지는 콘솔이면 공백으로 2열을 채운다
     std::string text = glyph;
     for (int used = glyphColumns(glyph); used < kCellWidth; ++used)
     {

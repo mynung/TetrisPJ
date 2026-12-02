@@ -1,6 +1,6 @@
 ﻿#include "BoxFactory.h"
 
-#include <cstdlib>     // rand
+#include <cstdlib>
 #include <stdexcept>
 
 BoxFactory::BoxFactory(int stickRate, std::vector<BoxChance> chances)
@@ -23,7 +23,7 @@ BoxFactory::BoxFactory(int stickRate, std::vector<BoxChance> chances)
         if (chance.percent > 0)
         {
             m_totalPercent += chance.percent;
-            m_chances.push_back(std::move(chance));   // 견본의 소유권을 공장으로 옮긴다
+            m_chances.push_back(std::move(chance));
         }
     }
     if (m_totalPercent <= 0)
@@ -36,18 +36,17 @@ std::unique_ptr<Box> BoxFactory::create() const
 {
     const ShapeType shape = pickShape();
 
-    // 0 ~ 합-1 중 하나를 뽑아 비율 구간에 들어가는 견본을 고른다
-    // 예) 일반 70, 파손주의 15, 냉동 15: 0~69 일반, 70~84 파손주의, 85~99 냉동
+    // 0 ~ 합-1 중 하나를 뽑아 비율 구간에 맞는 견본을 고른다
     int roll = rand() % m_totalPercent;
     for (const BoxChance& chance : m_chances)
     {
         if (roll < chance.percent)
         {
-            return chance.prototype->clone(shape);   // 어떤 클래스인지 몰라도 같은 종류가 만들어진다
+            return chance.prototype->clone(shape);
         }
         roll -= chance.percent;
     }
-    return m_chances.back().prototype->clone(shape);   // roll < 합이라 여기 오지 않지만, 모든 경로가 값을 돌려주게
+    return m_chances.back().prototype->clone(shape);   // 여기는 오지 않는다
 }
 
 std::unique_ptr<Box> BoxFactory::create(int kindIndex) const
@@ -70,6 +69,6 @@ ShapeType BoxFactory::pickShape() const
     {
         return ShapeType::I;
     }
-    // I(0)를 뺀 나머지 6종(1~6) 중 하나 (원본: (rand() % 6) + 1)
+    // I를 뺀 나머지 6종 중 하나
     return static_cast<ShapeType>(rand() % (kShapeCount - 1) + 1);
 }

@@ -20,7 +20,7 @@ bool Board::isFree(Point pos) const
     }
     if (pos.y < 0)
     {
-        return true;    // 게임판 위쪽: 막 나온 박스가 지나가는 빈 공간
+        return true;    // 막 나온 박스가 지나가는 위쪽 공간
     }
     return at(pos).isEmpty();
 }
@@ -88,8 +88,7 @@ std::vector<Board::Row> Board::clearRows(const std::vector<int>& rows)
         }
     }
 
-    // 아래에서부터 남길 줄만 차곡차곡 내려 담는다.
-    // (원본처럼 한 줄 지울 때마다 위를 한 칸씩 당기면, 여러 줄일 때 순서에 따라 줄을 건너뛸 수 있다)
+    // 남길 줄만 아래부터 차곡차곡 내려 담는다
     int write = kHeight - 1;
     for (int read = kHeight - 1; read >= 0; --read)
     {
@@ -178,7 +177,7 @@ int Board::crushAround(const std::vector<Point>& cells)
 
 bool Board::isRowFull(int y) const
 {
-    // [13주] 람다: 칸 하나를 받아 차 있으면 true. all_of는 줄의 모든 칸이 true일 때만 true
+    // [13주] 람다 + all_of
     return std::all_of(m_rows[y].begin(), m_rows[y].end(), [](const Cell& cell) { return !cell.isEmpty(); });
 }
 

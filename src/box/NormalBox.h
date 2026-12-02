@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "Box.h"
 
-// 일반 박스 ■. 모양마다 원본과 같은 색을 쓴다.
+// 일반 박스 ■
 class NormalBox : public Box
 {
 public:

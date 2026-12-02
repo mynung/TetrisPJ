@@ -1,12 +1,4 @@
-// ============================================================================
-// win_compat.h
-//  macOS / Linux 터미널에서 Windows 콘솔 API(conio.h, Windows.h)를 흉내내는 헤더.
-//  InputHandler.cpp·AnsiRenderer.cpp가 _WIN32가 아닐 때만 include한다 (Windows 빌드에는 들어가지 않는다).
-//  - gotoxy / SetColor  -> ANSI 이스케이프 시퀀스
-//  - _kbhit / _getche   -> termios raw 모드 + select
-//  - 방향키(ESC [ A..D) -> Windows 방식(0xE0 + 0x48/0x50/0x4B/0x4D)으로 변환
-//  - Sleep, system("cls"), scanf_s 대체
-// ============================================================================
+// macOS/Linux에서 Windows 콘솔 함수(conio.h, Windows.h)를 흉내낸다 (Windows 빌드에는 안 들어간다)
 #pragma once
 
 #include <stdio.h>
@@ -16,7 +8,7 @@
 #include <termios.h>
 #include <sys/select.h>
 
-// ---- 최소한의 Windows 타입/상수 (원본 gotoxy/SetColor 컴파일용) -------------
+// ---- Windows 타입, 상수 ----
 typedef int HANDLE;
 typedef struct { short X; short Y; } COORD;
 #define STD_OUTPUT_HANDLE 1
@@ -48,7 +40,7 @@ static inline void Sleep(unsigned int ms)
 	usleep(ms * 1000);
 }
 
-// ---- 터미널 모드 관리 -------------------------------------------------------
+// ---- 터미널 모드 ----
 static struct termios g_compat_orig;
 static int g_compat_raw = 0;
 static int g_compat_inited = 0;
@@ -98,7 +90,7 @@ __attribute__((constructor)) static void compat_init()
 	signal(SIGTERM, compat_on_signal);
 }
 
-// ---- 키 입력 ----------------------------------------------------------------
+// ---- 키 입력 ----
 static int g_compat_pending[4];
 static int g_compat_npending = 0;
 
@@ -141,7 +133,7 @@ static inline int _getche()
 			}
 			if (code) {
 				g_compat_pending[g_compat_npending++] = code;
-				return 0xE0;                  // Windows 확장키 접두값. 진짜 _getch처럼 int 224로 돌려준다 ((char)로 바꾸면 macOS에서는 -32가 된다)
+				return 0xE0;                  // Windows 확장키 접두값 (int로 돌려준다)
 			}
 		}
 		return 27;
@@ -150,7 +142,7 @@ static inline int _getche()
 }
 #define _getch _getche
 
-// ---- system("cls") / scanf_s ------------------------------------------------
+// ---- system("cls") / scanf_s ----
 static inline int compat_system(const char* cmd)
 {
 	if (strcmp(cmd, "cls") == 0) {
@@ -162,6 +154,6 @@ static inline int compat_system(const char* cmd)
 }
 #define system(cmd) compat_system(cmd)
 
-// scanf 는 일반(에코) 모드에서 입력받도록 잠시 raw 모드를 끈다
+// scanf는 에코 모드에서 받도록 raw 모드를 잠시 끈다
 #define scanf_s(...) (compat_raw_off(), printf("\033[?25h"), tcflush(STDIN_FILENO, TCIFLUSH), \
 	scanf(__VA_ARGS__))

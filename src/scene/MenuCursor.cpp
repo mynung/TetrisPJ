@@ -14,7 +14,7 @@ MenuCursor::MenuCursor(int count, int start)
 
 void MenuCursor::moveUp()
 {
-    m_index = (m_index + m_count - 1) % m_count;   // 0에서 올라가면 count-1 (음수가 되지 않게 count를 더한다)
+    m_index = (m_index + m_count - 1) % m_count;   // 음수가 되지 않게 count를 더한다
 }
 
 void MenuCursor::moveDown()

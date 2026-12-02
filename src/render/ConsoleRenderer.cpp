@@ -1,31 +1,30 @@
-﻿// Windows 전용. macOS·Linux에서는 이 파일 전체가 빠지고 AnsiRenderer가 쓰인다.
+﻿// Windows 전용 (macOS/Linux 빌드에서는 빠진다)
 #ifdef _WIN32
 
 #include "ConsoleRenderer.h"
 
 #include <array>
-#include <stdexcept>   // std::runtime_error
+#include <stdexcept>
 #include <vector>
 
 #include "../common/Clock.h"
 
 #ifndef NOMINMAX
-#define NOMINMAX       // <Windows.h>의 min·max 매크로가 std::min·std::max를 깨뜨리지 않게
+#define NOMINMAX
 #endif
 #include <Windows.h>
 
-// 게임이 쓰는 기호들. 콘솔(터미널 종류·글꼴·코드 페이지)에 따라 1열 또는 2열로 그려져서 시작할 때 잰다
+// 게임이 쓰는 기호들 (콘솔마다 1열 또는 2열이라 시작할 때 잰다)
 constexpr std::array<const char*, 20> kMeasuredGlyphs = {
     "■", "□", "▣", "▤", "▩", "▒", "━", "┃", "┏", "┓", "┗", "┛", "·", "…", "←", "↑", "→", "↓", "▶", "▼"};
 
-// static 멤버 (클래스 안에서는 선언만 했으므로 여기서 만든다). 생성자가 실제 값으로 바꾼다
+// 생성자가 실제 값으로 바꾼다
 unsigned short ConsoleRenderer::s_originalColor = static_cast<unsigned short>(Color::Gray);
 unsigned long ConsoleRenderer::s_originalCursorSize = 25;
 bool ConsoleRenderer::s_originalCursorVisible = true;
 Point ConsoleRenderer::s_bottomLeft = {0, Renderer::kScreenHeight - 1};
 
-// Ctrl+C·창 닫기로 끝날 때 Windows가 따로 부르는 함수. 이때는 소멸자가 불리지 않아서 여기서 콘솔을 되돌린다.
-// 반환값 FALSE: "다 했으니 다음 처리기(입력 모드 되돌리기)와 원래 동작(프로그램 끝내기)을 이어서 하라"는 뜻
+// Ctrl+C, 창 닫기 때는 소멸자가 안 불리므로 여기서 콘솔을 되돌린다
 static BOOL WINAPI restoreConsoleOnClose(DWORD)
 {
     ConsoleRenderer::restoreConsole();
@@ -38,23 +37,20 @@ ConsoleRenderer::ConsoleRenderer()
     , m_output(nullptr)
     , m_origin()
 {
-    // 0. 출력 인코딩을 이 프로그램의 문자열과 맞춘다.
-    //    아래 검사에서 예외가 나도 main이 찍는 한글 메시지가 깨지지 않도록 가장 먼저 한다.
+    // 출력 인코딩부터 맞춘다 (main의 한글 오류 메시지가 깨지지 않게)
     prepareOutputEncoding();
 
-    // 1. 검사는 콘솔 설정을 바꾸기 전에 끝낸다.
-    //    생성자에서 예외가 나면 소멸자가 불리지 않으므로, 설정을 바꾼 뒤에 실패하면 되돌릴 기회가 없다.
+    // 검사는 콘솔 설정을 바꾸기 전에 끝낸다 (생성자에서 예외가 나면 소멸자가 안 불린다)
     m_output = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     if (m_output == nullptr || m_output == INVALID_HANDLE_VALUE || !GetConsoleScreenBufferInfo(m_output, &info))
     {
         throw std::runtime_error("콘솔 창에서 실행해 주세요. (출력이 콘솔 창이 아닙니다)");
     }
-    // 창이 80×25보다 작으면 키워 본다. Windows Terminal처럼 프로그램이 창 크기를 못 바꾸는 곳에서는
-    // 끝내지 않고, present()가 "창을 키워 주세요"를 띄운 채 기다린다 (시작할 때와 플레이 중이 같은 방식)
+    // 창이 작으면 키워 본다. 못 키우면 present()가 안내를 띄우고 기다린다
     fitWindow();
 
-    // 2. 끝날 때 되돌릴 값을 저장한다 (소멸자와 Ctrl+C 처리기가 쓴다)
+    // 끝날 때 되돌릴 값을 저장한다
     s_originalColor = info.wAttributes;
     CONSOLE_CURSOR_INFO cursor;
     if (GetConsoleCursorInfo(m_output, &cursor))
@@ -63,11 +59,10 @@ ConsoleRenderer::ConsoleRenderer()
         s_originalCursorVisible = (cursor.bVisible != FALSE);
     }
 
-    // 3. 설정 (여기부터는 예외를 던지지 않는다)
+    // 설정
     SetConsoleCtrlHandler(restoreConsoleOnClose, TRUE);
     measureGlyphs();
-    //    창 크기를 처음 기억하면서 커서를 숨기고(원본은 gotoxy(77, 23)으로 구석에 치웠다) 창 전체를 비운다
-    //    → 실제 화면이 m_front(전부 빈칸)와 같아진다
+    // 커서를 숨기고 창을 비워 m_front(빈칸)와 맞춘다
     syncWindow();
 }
 
@@ -81,7 +76,7 @@ void ConsoleRenderer::restoreConsole()
 {
     const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
 
-    // 종료 뒤에 나오는 글자(오류 메시지, 셸 프롬프트)가 게임 화면 한가운데 찍히지 않게 커서를 맨 아래 줄로 보낸다
+    // 종료 뒤 글자가 화면 가운데 찍히지 않게 커서를 맨 아래로
     const COORD bottom = {static_cast<SHORT>(s_bottomLeft.x), static_cast<SHORT>(s_bottomLeft.y)};
     SetConsoleCursorPosition(output, bottom);
     SetConsoleTextAttribute(output, s_originalColor);
@@ -104,7 +99,7 @@ void ConsoleRenderer::drawText(Point pos, const std::string& text, Color color)
 
 void ConsoleRenderer::present()
 {
-    // 창이 80×25보다 작으면 안내 문구를 띄운 채 커질 때까지 기다린다 (그동안 게임도 멈춘다)
+    // 창이 80×25보다 작으면 커질 때까지 안내를 띄우고 기다린다
     bool hasWaited = false;
     while (!syncWindow())
     {
@@ -113,11 +108,11 @@ void ConsoleRenderer::present()
     }
     if (hasWaited)
     {
-        // 기다리는 동안 누른 키(Space 여러 번 등)가 창을 키운 뒤 한꺼번에 처리되지 않게 버린다
+        // 기다리는 동안 누른 키는 버린다
         FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
     }
 
-    bool hasColor = false;              // 이번 present에서 아직 글자 색을 정하지 않았다
+    bool hasColor = false;
     Color currentColor = Color::Gray;
 
     for (int y = 0; y < kScreenHeight; ++y)
@@ -128,7 +123,7 @@ void ConsoleRenderer::present()
             const ScreenCell& next = m_back.at(pos);
             if (next.isTail() || next == m_front.at(pos))
             {
-                continue;   // 2열 글자의 오른쪽 절반(왼쪽 칸과 함께 출력), 또는 지금 화면과 같은 칸
+                continue;   // 2열 글자의 오른쪽 절반이거나 바뀌지 않은 칸
             }
 
             if (!hasColor || next.getColor() != currentColor)
@@ -140,15 +135,14 @@ void ConsoleRenderer::present()
 
             if (m_back.isWideAt(pos))
             {
-                // 2열 글자는 두 칸을 먼저 비운다.
-                // 터미널이 ■ 같은 글자를 1열로 그리는 경우에도 오른쪽 칸에 이전 글자가 남지 않는다.
+                // 2열 글자는 두 칸을 먼저 비운다 (1열로 그리는 터미널 대비)
                 writeAt(pos, "  ");
             }
             writeAt(pos, next.getGlyph());
         }
     }
 
-    m_front = m_back;   // 이제 콘솔에 보이는 화면 = m_back
+    m_front = m_back;
 }
 
 int ConsoleRenderer::glyphColumns(const std::string& text) const
@@ -189,10 +183,10 @@ bool ConsoleRenderer::fitWindow()
     const int windowHeight = info.srWindow.Bottom - info.srWindow.Top + 1;
     if (windowWidth >= kScreenWidth && windowHeight >= kScreenHeight)
     {
-        return true;   // 이미 충분히 크다 (대부분 여기서 끝난다)
+        return true;
     }
 
-    // 창은 버퍼(글자를 담아 두는 판)보다 클 수 없으므로 버퍼를 먼저 키운다
+    // 창은 버퍼보다 클 수 없어서 버퍼를 먼저 키운다
     const int newWidth = windowWidth < kScreenWidth ? kScreenWidth : windowWidth;
     const int newHeight = windowHeight < kScreenHeight ? kScreenHeight : windowHeight;
     COORD bufferSize = info.dwSize;
@@ -206,7 +200,7 @@ bool ConsoleRenderer::fitWindow()
     }
     SetConsoleScreenBufferSize(m_output, bufferSize);
 
-    // 그다음 창을 키운다. 왼쪽 위 위치는 그대로 두되 버퍼 밖으로 나가지 않게만 맞춘다
+    // 그다음 창을 키운다
     SHORT left = info.srWindow.Left;
     SHORT top = info.srWindow.Top;
     if (left + newWidth > bufferSize.X)
@@ -224,7 +218,7 @@ bool ConsoleRenderer::fitWindow()
     window.Bottom = static_cast<SHORT>(top + newHeight - 1);
     SetConsoleWindowInfo(m_output, TRUE, &window);
 
-    // 정말 커졌는지 다시 확인한다 (모니터가 작거나 글꼴이 커서 못 키우는 경우가 있다)
+    // 정말 커졌는지 확인한다 (모니터가 작으면 못 키울 수 있다)
     if (!GetConsoleScreenBufferInfo(m_output, &info))
     {
         return false;
@@ -238,7 +232,7 @@ bool ConsoleRenderer::syncWindow()
     CONSOLE_SCREEN_BUFFER_INFO info;
     if (!GetConsoleScreenBufferInfo(m_output, &info))
     {
-        return true;   // 창 정보를 못 읽으면 확인 없이 그린다 (게임이 멈추지 않게)
+        return true;   // 창 정보를 못 읽으면 그냥 그린다
     }
     const int width = info.srWindow.Right - info.srWindow.Left + 1;
     const int height = info.srWindow.Bottom - info.srWindow.Top + 1;
@@ -246,16 +240,14 @@ bool ConsoleRenderer::syncWindow()
     const bool fits = width >= kScreenWidth && height >= kScreenHeight;
     if (width == m_windowWidth && height == m_windowHeight && origin == m_origin)
     {
-        return fits;   // 그대로다 (거의 모든 프레임)
+        return fits;
     }
 
-    // 창을 줄이거나 늘리면 콘솔이 글자를 다시 배치하거나 스크롤해서
-    // 실제 화면이 m_front(우리가 기억하는 화면)와 달라진다. 바뀐 칸만 그리면 화면이 깨지므로,
-    // 창을 비우고 m_front도 비워서 다음 출력 때 화면 전체를 처음부터 다시 그린다.
+    // 창 크기가 바뀌면 콘솔이 글자를 다시 배치하므로 화면을 비우고 전체를 다시 그린다
     m_windowWidth = width;
     m_windowHeight = height;
     m_origin = origin;
-    s_bottomLeft = Point{origin.x, origin.y + kScreenHeight - 1};   // 끝날 때 커서를 보낼 곳도 창을 따라간다
+    s_bottomLeft = Point{origin.x, origin.y + kScreenHeight - 1};
     hideCursor();   // 창 크기를 바꾸면 커서가 다시 보이는 콘솔이 있다
     clearWindow();
     m_front.clear();
@@ -297,13 +289,11 @@ void ConsoleRenderer::hideCursor()
 
 void ConsoleRenderer::measureGlyphs()
 {
-    // 기호를 하나씩 창 왼쪽 위에 (검은 글자로, 안 보이게) 찍어 보고 커서가 몇 칸 갔는지로 폭을 잰다.
-    // 같은 ■라도 Windows Terminal은 1열, 옛 콘솔 + 한글 글꼴은 2열로 그릴 수 있어서 직접 재는 게 확실하다.
-    // 찍은 글자는 바로 다음 syncWindow()가 창을 비울 때 지워진다.
+    // 기호를 안 보이게 찍어 보고 커서가 움직인 칸 수로 폭을 잰다 (콘솔, 글꼴마다 다르다)
     CONSOLE_SCREEN_BUFFER_INFO info;
     if (!GetConsoleScreenBufferInfo(m_output, &info))
     {
-        return;   // 못 재면 기본 규칙(기호 2열) 그대로
+        return;   // 못 재면 기본값(2열)
     }
     const COORD start = {info.srWindow.Left, info.srWindow.Top};
     SetConsoleTextAttribute(m_output, static_cast<WORD>(Color::Black));

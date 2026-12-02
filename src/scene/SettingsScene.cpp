@@ -69,9 +69,9 @@ void SettingsScene::toggle()
     }
     else if (m_cursor.index() == kDemoItem)
     {
-        m_context.setDemoMode(!m_context.isDemoMode());   // 근무 기록 초기화는 GameContext가 함께 한다
+        m_context.setDemoMode(!m_context.isDemoMode());   // 근무 기록 초기화는 GameContext가 한다
     }
-    m_context.sound().play(Sfx::Select);   // 효과음을 켰을 때 바로 들려서 확인할 수 있다
+    m_context.sound().play(Sfx::Select);   // 켰을 때 바로 들리게
 }
 
 void SettingsScene::render(Renderer& renderer) const

@@ -7,7 +7,6 @@
 #include "../render/TextUtil.h"
 #include "../story/Script.h"
 
-// Ending::A → "엔딩 A" (화면 제목 위 작은 글씨)
 static std::string endingLabel(Ending ending)
 {
     return std::string("엔딩 ") + Ranking::endingLetter(ending);
@@ -43,7 +42,7 @@ std::vector<std::string> EndingScene::nextTimeHints() const
 
     if (m_ending == Ending::C)
     {
-        // 다 못 끝냈다: 막힌 날(처음으로 완료하지 못한 날)의 공략을 보여 준다
+        // 다 못 끝냈다: 막힌 날의 공략
         for (int day = 1; day <= m_context.dayCount(); ++day)
         {
             if (!log.day(day).cleared)
@@ -60,7 +59,7 @@ std::vector<std::string> EndingScene::nextTimeHints() const
 
     if (m_ending == Ending::B)
     {
-        // 다 끝냈지만 엔딩 A에는 못 미쳤다: 무엇이 모자랐는지 알려 준다
+        // 다 끝냈지만 엔딩 A에 못 미쳤다: 모자란 것
         hints.push_back("엔딩 A 조건: 수당 합계 " + TextUtil::won(WorkLog::kEndingAPay) + " 이상, 파손 "
                         + std::to_string(WorkLog::kEndingAMaxBreaks) + "회 이하");
         if (log.totalPay() < WorkLog::kEndingAPay)

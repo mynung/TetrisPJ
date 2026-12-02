@@ -2,17 +2,15 @@
 
 #ifdef _WIN32
 #ifndef NOMINMAX
-#define NOMINMAX     // <Windows.h>의 min·max 매크로가 std::min·std::max를 깨뜨리지 않게
+#define NOMINMAX
 #endif
-#include <Windows.h> // 콘솔 입력 이벤트 읽기, 빠른 편집 끄기
+#include <Windows.h>
 #else
-#include "../../win_compat.h"   // macOS·Linux: _kbhit·_getch를 흉내낸다. 방향키도 0xE0 + 키 코드로 바꿔 주므로 translate는 그대로 쓴다
+#include "../../win_compat.h"   // macOS/Linux: _kbhit, _getch 흉내
 #endif
 
 #ifdef _WIN32
-// 쌓인 콘솔 입력 이벤트에서 "키를 누른" 이벤트 하나를 꺼내 _getch와 같은 키 코드로 바꾼다. 없으면 false.
-// _getch를 쓰지 않는 이유: 콘솔 입력 코드 페이지가 UTF-8(65001)이면 한글 글자를 한 번 받은 뒤로
-// 키를 더 돌려주지 않아 게임이 조작 불능이 된다 (한/영 키가 한글 상태일 때 영문 키를 누르면 생긴다).
+// 콘솔 입력 이벤트에서 키 하나를 꺼내 _getch와 같은 코드로 바꾼다 (_getch는 한글 상태에서 멈춰서 쓰지 않는다)
 static bool readKeyEvent(HANDLE input, int& code, int& extendedCode, bool& isNonAscii)
 {
     DWORD count = 0;
@@ -26,11 +24,11 @@ static bool readKeyEvent(HANDLE input, int& code, int& extendedCode, bool& isNon
         }
         if (record.EventType != KEY_EVENT || !record.Event.KeyEvent.bKeyDown)
         {
-            continue;   // 키를 뗀 이벤트, 마우스·창 크기 이벤트는 버린다
+            continue;   // 키를 뗀 이벤트, 마우스, 창 이벤트는 버린다
         }
         const WORD key = record.Event.KeyEvent.wVirtualKeyCode;
         const wchar_t letter = record.Event.KeyEvent.uChar.UnicodeChar;
-        // 방향키는 글자가 없으므로 가상 키 코드로 알아보고, _getch처럼 0xE0 + 키 코드로 바꾼다
+        // 방향키는 _getch처럼 0xE0 + 키 코드로 바꾼다
         switch (key)
         {
         case VK_UP:
@@ -55,27 +53,25 @@ static bool readKeyEvent(HANDLE input, int& code, int& extendedCode, bool& isNon
         }
         if (letter == 0)
         {
-            continue;   // Shift·Ctrl·F1처럼 글자가 없는 키
+            continue;   // 글자가 없는 키
         }
         if (letter >= 0x80)
         {
             isNonAscii = true;   // 한글 같은 ASCII 밖 글자
             return true;
         }
-        code = static_cast<int>(letter);   // ASCII 글자·Enter('\r')·Esc(27)·Backspace(8)·Space
+        code = static_cast<int>(letter);
         return true;
     }
     return false;
 }
 #endif
 
-// static 멤버 (클래스 안에서는 선언만 했으므로 여기서 만든다)
 unsigned long InputHandler::s_originalInputMode = 0;
 bool InputHandler::s_hasInputMode = false;
 
 #ifdef _WIN32
-// Ctrl+C·창 닫기로 끝날 때 Windows가 부르는 함수. 소멸자가 불리지 않으므로 여기서 빠른 편집을 되돌린다.
-// FALSE: 다음 처리기(글자 색·커서 되돌리기)와 원래 동작(프로그램 끝내기)을 이어서 하라는 뜻
+// Ctrl+C, 창 닫기 때는 소멸자가 안 불리므로 여기서 입력 모드를 되돌린다
 static BOOL WINAPI restoreInputOnClose(DWORD)
 {
     InputHandler::restoreInputMode();
@@ -93,7 +89,7 @@ InputHandler::InputHandler()
         s_originalInputMode = mode;
         s_hasInputMode = true;
         SetConsoleCtrlHandler(restoreInputOnClose, TRUE);
-        // 빠른 편집(마우스로 누르면 글자 선택이 시작돼 게임이 멈추는 기능)을 끈다. ENABLE_EXTENDED_FLAGS를 함께 줘야 바뀐다
+        // 빠른 편집을 끈다 (마우스로 누르면 게임이 멈추는 기능)
         SetConsoleMode(m_input, (mode | ENABLE_EXTENDED_FLAGS) & ~static_cast<DWORD>(ENABLE_QUICK_EDIT_MODE));
     }
 #endif
@@ -141,21 +137,20 @@ Command InputHandler::poll()
         return Command::None;
     }
     code = _getch();
-    // 값이 두 번 오는 키는 두 번째 값까지 꼭 꺼낸다.
-    // 안 꺼내면 다음 poll에서 두 번째 값(예: 0x48)이 'H' 키를 누른 것처럼 읽힌다.
+    // 두 번 오는 키는 두 번째 값까지 꺼낸다 (안 꺼내면 다음에 다른 키로 읽힌다)
     if (isPrefix(code))
     {
         extendedCode = _getch();
     }
     else if (code >= 0x80)
     {
-        m_lastKeyWasNonAscii = true;   // 한글 같은 글자의 바이트 (한 글자가 여러 번에 나뉘어 온다)
+        m_lastKeyWasNonAscii = true;   // 한글 같은 글자의 바이트
     }
 #endif
 
     if (!isPrefix(code) && code >= ' ' && code <= '~')
     {
-        m_lastChar = static_cast<char>(code);   // 화면에 찍을 수 있는 ASCII 글자
+        m_lastChar = static_cast<char>(code);
     }
     return translate(code, extendedCode);
 }
@@ -163,11 +158,11 @@ Command InputHandler::poll()
 void InputHandler::flush()
 {
 #ifdef _WIN32
-    FlushConsoleInputBuffer(m_input);   // 쌓인 입력 이벤트를 모두 버린다
+    FlushConsoleInputBuffer(m_input);
 #else
     while (_kbhit() != 0)
     {
-        static_cast<void>(_getch());   // 값은 일부러 버린다. 두 번 오는 키도 이 반복에서 두 값이 함께 버려진다
+        static_cast<void>(_getch());   // 값은 버린다
     }
 #endif
 }
@@ -187,7 +182,7 @@ Command InputHandler::translate(int code, int extendedCode)
         case kArrowUp:
             return Command::Up;
         default:
-            return Command::Other;     // F1, Home 같은 그 밖의 확장 키
+            return Command::Other;
         }
     }
 
@@ -213,7 +208,7 @@ Command InputHandler::translate(int code, int extendedCode)
     case 'F':
         return Command::DemoFail;
     default:
-        return Command::Other;         // 그 밖의 글자 키 (숫자는 시연 키, 영문은 이름 입력에서 lastChar로 쓴다)
+        return Command::Other;         // 그 밖의 글자 키 (숫자는 시연 키, 영문은 이름 입력)
     }
 }
 

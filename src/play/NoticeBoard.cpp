@@ -8,7 +8,7 @@ void NoticeBoard::post(const std::string& text, Color color)
     notice.timeLeftMs = kLifetimeMs;
     m_notices.push_back(notice);
 
-    // 가장 오래된 것부터 지워서 최근 kMaxShown개만 남긴다
+    // 최근 kMaxShown개만 남긴다
     while (static_cast<int>(m_notices.size()) > kMaxShown)
     {
         m_notices.pop_front();

@@ -15,9 +15,9 @@
 Stage::Stage(StageInfo info, std::vector<BoxChance> boxes, std::unique_ptr<ClearCondition> clearCondition,
              std::vector<std::unique_ptr<Gimmick>> gimmicks)
     : m_info(info)
-    , m_factory(info.stickRate, std::move(boxes))   // 확률·비율 검사는 BoxFactory가 한다
+    , m_factory(info.stickRate, std::move(boxes))
     , m_clearCondition(std::move(clearCondition))
-    , m_gimmicks(std::move(gimmicks))               // unique_ptr는 복사가 안 되므로 소유권을 옮겨 받는다
+    , m_gimmicks(std::move(gimmicks))
 {
     if (m_info.day < 1)
     {
@@ -39,7 +39,6 @@ Stage::Stage(StageInfo info, std::vector<BoxChance> boxes, std::unique_ptr<Clear
     {
         throw std::invalid_argument("Stage: 벽 색이 검정이면 벽이 보이지 않는다");
     }
-    // clearCondition()이 항상 역참조할 수 있도록 생성 시점에 nullptr을 막는다.
     if (!m_clearCondition)
     {
         throw std::invalid_argument("Stage: 클리어 조건이 없다");
@@ -63,21 +62,15 @@ std::vector<std::unique_ptr<Gimmick>> Stage::createGimmicks() const
     std::vector<std::unique_ptr<Gimmick>> result;
     for (const auto& prototype : m_gimmicks)
     {
-        result.push_back(prototype->clone());   // 어떤 기믹인지 몰라도 같은 종류가 처음 상태로 만들어진다
+        result.push_back(prototype->clone());
     }
     return result;
 }
 
 std::vector<Stage> createStoryStages()
 {
-    // 수치는 팀 플레이테스트(11/25)로 정한 값. 밸런싱 때 여기 값만 조정한다.
-    // 박스 견본은 모양을 쓰지 않으므로 모두 T로 만든다 (공장이 만들 때마다 모양을 새로 뽑는다).
-    // Stage는 unique_ptr 멤버 때문에 복사가 안 되므로 vector 안에서 바로 만든다(emplace_back)
-    //
-    // 벽 색: 날마다 바뀐다(원본은 레벨마다 외벽 색이 바뀌었다). 박스 칸을 바탕색으로 칠하므로,
-    // 그날 나오는 박스·깨진 칸(▒) 색과 겹치지 않는 색을 고른다 (시험이 겹침을 검사한다).
-    //   1일차 어두운 회색: 깨진 칸이 아직 안 나온다 / 2일차 겨자색: 중량 박스(▩)는 3일차부터 / 3·4일차 진파랑
-    //   남은 어두운 색(진초록·진보라·밝은 회색)은 S·Z·J 박스 색과 너무 비슷해서 쓰지 않는다
+    // 근무일 데이터. 밸런싱 때 여기 값만 바꾼다 (박스 견본의 모양은 쓰지 않아서 모두 T)
+    // 벽 색은 그날 나오는 박스, 깨진 칸 색과 겹치지 않게 고른다 (시험이 검사한다)
     std::vector<Stage> stages;
 
     // 1일차: 튜토리얼, 일반 박스만. 5단 (기준 1분 30초)
@@ -94,7 +87,7 @@ std::vector<Stage> createStoryStages()
     stages.emplace_back(day1, std::move(day1Boxes), std::make_unique<LineCountCondition>(5, 90000),
                         std::vector<std::unique_ptr<Gimmick>>());
 
-    // 2일차: 파손주의·냉동 박스 등장 (냉동은 60초 뒤 녹음). 12단 (기준 3분)
+    // 2일차: 파손주의, 냉동 박스 등장 (냉동은 60초 뒤 녹음). 12단 (기준 3분)
     StageInfo day2;
     day2.day = 2;
     day2.name = "적응기";
@@ -109,8 +102,7 @@ std::vector<Stage> createStoryStages()
     stages.emplace_back(day2, std::move(day2Boxes), std::make_unique<LineCountCondition>(12, 180000),
                         std::vector<std::unique_ptr<Gimmick>>());
 
-    // 3일차: 중량 박스 등장 + 컨베이어 가속(30초) + 반장 순찰. 냉동 45초.
-    // 목표 15단 (기준 3분 30초) + 추석 선물 세트라 파손 5회를 넘기면 클레임(실패)
+    // 3일차: 중량 박스 + 컨베이어 가속 + 반장 순찰. 15단, 파손 5회를 넘기면 클레임
     StageInfo day3;
     day3.day = 3;
     day3.name = "추석 대목";

@@ -29,8 +29,7 @@ bool TimeLimitCondition::isFailed(const StageProgress& progress) const
     {
         return true;
     }
-    // isCleared의 반대 조건으로 둔다: 시간이 다 됐으면 목표를 채웠어도 클리어가 아니므로 실패.
-    // (예전에는 "시간 끝 + 목표 달성"이면 클리어도 실패도 아니어서 판이 끝나지 않았다)
+    // 시간이 다 되면 목표를 채웠어도 실패 (isCleared의 반대)
     return progress.elapsedMs >= m_limitMs;
 }
 

@@ -1,16 +1,16 @@
 ﻿#include "SupervisorGimmick.h"
 
 #include <array>
-#include <cstdlib>   // rand
+#include <cstdlib>
 
-constexpr int kBlinkHalfMs = 500;   // 예고 때 0.5초 켜짐, 0.5초 꺼짐
+constexpr int kBlinkHalfMs = 500;   // 깜빡임 반 주기
 
-// 순찰 중 2단 이상 동시 출고 시 반장의 한마디
-constexpr std::array<const char*, 3> kPraises = {"오, 좋아.", "그렇지.", "계속 그렇게."};   // [12주] 개수가 타입에 들어 있다
+// 순찰 중 2단 이상 출고하면 반장의 한마디
+constexpr std::array<const char*, 3> kPraises = {"오, 좋아.", "그렇지.", "계속 그렇게."};   // [12주] std::array
 
 std::unique_ptr<Gimmick> SupervisorGimmick::clone() const
 {
-    return std::make_unique<SupervisorGimmick>();   // 자리 비움, 40초 뒤 첫 순찰부터
+    return std::make_unique<SupervisorGimmick>();
 }
 
 void SupervisorGimmick::update(int dtMs, GimmickHost& host)
@@ -45,8 +45,7 @@ void SupervisorGimmick::update(int dtMs, GimmickHost& host)
         if (m_patrolLeftMs <= 0)
         {
             m_state = SupervisorState::Away;
-            // 40~60초를 1초 단위로 고르게 뽑는다.
-            // rand()의 최댓값이 32767이라 rand() % 20001처럼 큰 수로 나누면 짧은 쪽이 더 자주 나온다
+            // 40~60초를 1초 단위로 뽑는다 (rand() % 큰 수는 치우친다)
             const int gapSeconds = (kMaxGapMs - kMinGapMs) / 1000;
             m_untilArrivalMs = kMinGapMs + (rand() % (gapSeconds + 1)) * 1000;
             host.notify("반장님이 지나가셨다.", Color::Gray);
@@ -67,7 +66,7 @@ void SupervisorGimmick::triggerNow(GimmickHost& /*host*/)
 {
     if (m_state == SupervisorState::Away)
     {
-        m_untilArrivalMs = kWarningMs;   // 다음 update에서 예고가 시작된다 (알림·소리는 update가 낸다)
+        m_untilArrivalMs = kWarningMs;
     }
 }
 
@@ -93,12 +92,12 @@ HudLine SupervisorGimmick::hudLine() const
     line.color = Color::Yellow;
     if (m_state == SupervisorState::Warning && (m_blinkMs / kBlinkHalfMs) % 2 == 0)
     {
-        line.text = "! 반장님 오신다";   // 깜빡이며 예고
+        line.text = "! 반장님 오신다";
     }
     else if (m_state == SupervisorState::Patrol)
     {
-        const int seconds = (m_patrolLeftMs + 999) / 1000;   // 올림: 15초부터 1초까지
+        const int seconds = (m_patrolLeftMs + 999) / 1000;   // 올림
         line.text = "! 반장 순찰 중 " + std::to_string(seconds) + "초";
     }
-    return line;   // 자리 비움이거나 깜빡임이 꺼진 순간이면 빈 줄
+    return line;
 }
